@@ -7,6 +7,11 @@ Using PyTorch with GPU acceleration
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
+import os
+
+# Create Plot directory if it doesn't exist
+plot_dir = os.path.join(os.path.dirname(__file__), '..', 'Plot')
+os.makedirs(plot_dir, exist_ok=True)
 
 # ============ Introduction ============
 print("=" * 60)
@@ -108,7 +113,7 @@ plt.imshow(burning_ship_image)
 plt.title('Burning Ship Fractal (Standard View)', fontsize=14, fontweight='bold')
 plt.axis('off')
 plt.tight_layout(pad=0)
-plt.savefig('burning_ship.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'burning_ship.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ High-Resolution Burning Ship ============
@@ -130,7 +135,7 @@ plt.imshow(burning_ship_zoom_image)
 plt.title('Burning Ship Fractal (High Resolution Zoom)', fontsize=14, fontweight='bold')
 plt.axis('off')
 plt.tight_layout(pad=0)
-plt.savefig('burning_ship_zoom.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'burning_ship_zoom.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Fractal Dimension Analysis ============
@@ -229,7 +234,7 @@ axes[1].set_title('Mandelbrot Set (for comparison)', fontsize=12, fontweight='bo
 axes[1].axis('off')
 
 plt.tight_layout()
-plt.savefig('burning_ship_vs_mandelbrot.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'burning_ship_vs_mandelbrot.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Multiple Parameter Exploration ============
@@ -260,7 +265,7 @@ for idx, region in enumerate(regions):
     axes[idx].axis('off')
 
 plt.tight_layout()
-plt.savefig('burning_ship_regions.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'burning_ship_regions.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Summary and Documentation ============

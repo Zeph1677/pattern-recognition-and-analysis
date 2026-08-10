@@ -7,6 +7,11 @@ By implementing Gaussian and Sine functions using PyTorch tensors
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
+import os
+
+# Create Plot directory if it doesn't exist
+plot_dir = os.path.join(os.path.dirname(__file__), '..', 'Plot')
+os.makedirs(plot_dir, exist_ok=True)
 
 # ============ Part 1.1: Basic Setup ============
 print("=" * 50)
@@ -47,7 +52,7 @@ plt.imshow(gaussian.cpu().numpy(), cmap='viridis')
 plt.title('2D Gaussian Function')
 plt.colorbar(label='Intensity')
 plt.tight_layout()
-plt.savefig('gaussian.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'gaussian.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Part 1.1.2: 2D Sine Function ============
@@ -64,7 +69,7 @@ plt.imshow(sine_function.cpu().numpy(), cmap='RdBu_r')
 plt.title('2D Sine Function (x, y dependent)')
 plt.colorbar(label='Amplitude')
 plt.tight_layout()
-plt.savefig('sine_function.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'sine_function.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Part 1.1.3: Gabor Filter (Modulation) ============
@@ -79,7 +84,7 @@ plt.imshow(gabor_filter.cpu().numpy(), cmap='RdBu_r')
 plt.title('Gabor Filter (Gaussian × Sine) - Biological receptive field approximation')
 plt.colorbar(label='Intensity')
 plt.tight_layout()
-plt.savefig('gabor_filter.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'gabor_filter.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Alternative: Cosine instead of Sine ============
@@ -96,7 +101,7 @@ plt.imshow(gabor_filter_cos.cpu().numpy(), cmap='RdBu_r')
 plt.title('Gabor Filter with Cosine (Gaussian × Cosine)')
 plt.colorbar(label='Intensity')
 plt.tight_layout()
-plt.savefig('gabor_filter_cosine.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'gabor_filter_cosine.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Summary ============

@@ -6,6 +6,11 @@ Mandelbrot and Julia Sets using PyTorch
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
+import os
+
+# Create Plot directory if it doesn't exist
+plot_dir = os.path.join(os.path.dirname(__file__), '..', 'Plot')
+os.makedirs(plot_dir, exist_ok=True)
 
 # ============ Part 2.1: Setup ============
 print("=" * 50)
@@ -111,7 +116,7 @@ plt.imshow(mandelbrot_image)
 plt.title('Mandelbrot Set (Standard View)', fontsize=14, fontweight='bold')
 plt.axis('off')
 plt.tight_layout(pad=0)
-plt.savefig('mandelbrot_standard.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'mandelbrot_standard.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Part 2.5: High-Resolution Mandelbrot (Zoomed) ============
@@ -136,7 +141,7 @@ plt.imshow(mandelbrot_zoom_image)
 plt.title('Mandelbrot Set (High Resolution - Seahorse Valley)', fontsize=14, fontweight='bold')
 plt.axis('off')
 plt.tight_layout(pad=0)
-plt.savefig('mandelbrot_zoomed.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'mandelbrot_zoomed.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Part 2.6: Julia Set Function ============
@@ -214,7 +219,7 @@ plt.imshow(julia_image)
 plt.title('Julia Set (c = -0.7 + 0.27015i)', fontsize=14, fontweight='bold')
 plt.axis('off')
 plt.tight_layout(pad=0)
-plt.savefig('julia_set.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'julia_set.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Part 2.8: Alternative Julia Set ============
@@ -239,7 +244,7 @@ plt.imshow(julia_alt_image)
 plt.title('Julia Set (c = -0.162 + 1.04i)', fontsize=14, fontweight='bold')
 plt.axis('off')
 plt.tight_layout(pad=0)
-plt.savefig('julia_set_alt.png', dpi=100, bbox_inches='tight')
+plt.savefig(os.path.join(plot_dir, 'julia_set_alt.png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 # ============ Summary ============
