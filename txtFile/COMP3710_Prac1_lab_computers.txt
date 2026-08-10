@@ -1,0 +1,99 @@
+COMP3710 LabComputerSetup(WSL) Semester2,2026
+COMP3710 • SEMESTER 2, 2026
+Getting Started on the Lab Computers
+Local Python setup with WSL
+TheUniversityofQueensland
+This guide sets up a local Python environment on the Windows lab computers using WSL (Windows
+SubsystemforLinux),soyoucandevelopandrunPyTorchcodeonthemachineinfrontofyou. Everything
+runslocally: thereisnocluster,noscheduler,andnoSSH.ReadSection1firstsothesetupmakessense.
+Foranythingthisguidedoesnotcover,askyourtutors,andyouareencouragedtoreadmorewidelyon
+yourown. IfyouwouldratherusetheHPCinstead,followthecompanionRangpurguide,thePyTorchsetup
+isthesameandonlythewayyoulaunchworkdiffers.
+1 What WSL is, and why we use it
+ThelabcomputersrunWindows,butourtools(conda,PyTorch,andmostofthedeep-learningecosystem)
+arehappiestonLinux. WSLgivesyouarealLinuxenvironment(Ubuntu)runninginsideWindows,soyou
+gettheLinuxworkflowwithoutleavingthelabmachine. Thekeyideas:
+• It runs locally. Unlike the HPC, everything happens on the computer you are sitting at. You do not
+submitjobstoascheduler;youjustrunyourPythonscriptanditexecutesstraightaway.
+• Twofilesystems. YourLinuxhomedirectory( $HOME ,i.e. ~/ )livesinsideWSL.YourWindowsdrives
+arealsoreachablefromLinuxunder /mnt/c ,butkeepyourprojectfilesintheLinuxhome,theyare
+muchfastertoworkwiththere.
+• Same environment as the HPC. The conda and PyTorch steps below are identical to the Rangpur
+guide,sowhatyoulearnherecarriesstraightoverifyouswitchtotheclusterlater.
+• GPUisoptional. IfthemachinehasasupportedNVIDIAGPU,PyTorchcanuseitthroughWSL.Ifnot,
+yourcoderunsontheCPU,whichisfinefortheearlyworkinthiscourse.
+Note Labcomputersaresharedandmayberesetbetweensessions. Treatthemasaplacetowork,
+not to store things long-term: keep your code in Git and back up any data. Reinstalling the steps
+belowonlytakesafewminutesifamachinehasbeenwiped.
+2 Installing Miniconda + PyTorch
+OpenaLinuxterminalbylaunchingUbuntufromtheStartmenu,orbytyping wsl inWindowsTerminal.
+Thenrunthefollowingcommandsoneatatime,readingeachbeforeyoupasteit. Thereisnoscheduler
+here,sotheserunimmediately.
+1
+COMP3710 LabComputerSetup(WSL) Semester2,2026
+2.1 Step 1: Download the Miniconda installer
+cd $HOME
+curl -O https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+2.2 Step 2: Run the installer (unattended, into $HOME/miniconda3)
+bash Miniconda3-latest-Linux-x86_64.sh -b -p $HOME/miniconda3
+The -b flagrunsabatch(noprompts)install; -p setstheinstalllocation.
+2.3 Step 3: Activate conda
+source $HOME/miniconda3/bin/activate
+2.4 Step 4: Accept the Anaconda channel Terms of Service
+Recentcondaversionsrequirethisoncebeforecreatingenvironments.
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r
+2.5 Step 5: Create the torch environment
+conda create -n torch python=3.11 pip -y
+2.6 Step 6: Activate it and install PyTorch
+conda activate torch
+pip3 install torch torchvision
+Note Tomakecondaavailableautomaticallyinfutureterminals,run conda init bash once,then
+closeandreopenUbuntu. Afterthat, conda activate torch worksassoonasyouopenashell.
+3 Your first script: does CUDA work?
+NowcheckthesetupbyrunningasmallscriptthatreportswhetheraGPUisavailable.
+2
+COMP3710 LabComputerSetup(WSL) Semester2,2026
+3.1 Create the script
+Openanewfilewiththe nano editor:
+nano test_cuda.py
+Type(orpaste)thefollowing,thenpress Ctrl+O and Enter tosave,and Ctrl+X toexit:
+import torch
+print("CUDA available:", torch.cuda.is_available())
+if torch.cuda.is_available():
+print("Device name:", torch.cuda.get_device_name(0))
+else:
+print("Running on CPU")
+3.2 Run it
+python test_cuda.py
+IfthemachinehasasupportedNVIDIAGPU,youwillsee CUDA available: True andthedevicename.
+Ifnot,itprints CUDA available: False and Running on CPU ,whichisperfectlyfinefornow.
+Note Youdonot installNVIDIAdriversortheCUDAtoolkitinsideWSL;theGPUisprovidedthrough
+Windows. TocheckwhetherausableGPUispresent,run nvidia-smi inyourWSLshell. Ifitlists
+aGPU,PyTorchcanuseit;ifthecommandismissingorerrors,themachinewillrunonCPU.
+4 Good practice on the lab machines
+• KeepprojectfilesinyourLinuxhome( ~/ ),notunder /mnt/c . Linuxtoolsarefarslowerwhen
+workingacrosstheWindowsdrive.
+• Assumethemachineistemporary. PushyourcodetoGitandbackupdataelsewhere(OneDrive,a
+USBdrive). Donotleavetheonlycopyofyourworkonasharedlabcomputer.
+• Reactivateyourenvironmenteachsessionwith conda activate torch ;afreshterminalstartsin
+thebaseenvironment.
+• UseVSCodewiththeWSLextensionifyouwantapropereditor: itopensyourLinuxfilesandruns
+yourcodeinsideWSL,whilelookinglikeanormalWindowsapp.
+• Tidy up. Delete the installer when done ( rm Miniconda3-latest-*.sh ) and remove environments
+younolongerneedtosavediskspace.
+• Theskillstransfer. IfyoumovetotheHPClater,thecondaandPyTorchworkflowisidentical;youjust
+wrapyourscriptinaSlurmjobinsteadofrunningitdirectly.
+3
+COMP3710 LabComputerSetup(WSL) Semester2,2026
+Command cheat sheet
+Command Whatitdoes
+wsl StartyourUbuntu/WSLshell(fromPowerShell)
+nvidia-smi CheckwhetherausableGPUispresent
+conda activate torch ActivateyourPyTorchenvironment
+nano <file> Openafileinasimpleeditor
+python test_cuda.py Runyourscript
+exit ClosetheWSLshell
+Note Your Linux home directory is $HOME (also written ~/ ). This is where Miniconda, your
+torch environment,andyourprojectfilesshouldlive.
+4

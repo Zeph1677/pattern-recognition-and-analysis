@@ -1,0 +1,181 @@
+COMP3710 GettingStartedonRangpur Semester2,2026
+COMP3710 • SEMESTER 2, 2026
+Getting Started on Rangpur
+HPC quick-start guide
+TheUniversityofQueensland
+This guide gets you onto Rangpur, UQ’s HPC cluster, and walks you through installing PyTorch and
+submitting your first GPU job: one that reports whether CUDA is available. Read Section 1 first, since
+understandinghow anHPCworkswillsaveyoualotofconfusionlater. Foranythingthisguidedoesnot
+cover,askyourtutors,andyouareencouragedtoreadmorewidelyaboutSlurmandHPCworkflowson
+yourown.
+1 HPC basics: what you are actually using
+AnHPC(HighPerformanceComputing)clusterisnotonecomputer. Itismanycomputers(nodes)sharing
+anetworkandacommonfilesystem,coordinatedbyascheduler. Thekeyideas:
+• Loginnode. WhenyouSSHinyoulandonasharedloginnode( login ). Itisforeditingfiles,moving
+data,andsubmittingjobs,not forheavycomputation. Everyonesharesit,soneverruntrainingorlong
+scriptshere.
+• Computenodes. Themachinesthatdorealwork(theA100GPUnodes,CPUnodes,etc.). Younever
+SSHintothemdirectly;youaskthescheduler fortimeonthem.
+• Scheduler(Slurm). RangpurusesSlurm. Youdescribetheresourcesyouneed(aGPU,somememory,
+atimelimit)andSlurmqueuesyourrequest,thenrunsitonafreecomputenode.
+• Partitions (queues). Compute nodes are grouped into partitions. This course uses the comp3710
+partition(A100GPUnodes)forGPUwork,anda cpu partitionforCPU-onlytasks.
+• Sharedfilesystem. Yourhomedirectoryisvisiblefromtheloginnodeand everycomputenode,soa
+fileyoucreateontheloginnodeisavailableinsideyourjobs.
+Note The golden rule of shared HPC: the login node is a lobby, not a workshop. Do your
+computationinsideaSlurmjob,neverdirectlyon login .
+TherearetwowaystorunworkthroughSlurm:
+• Interactivejob( srun ... --pty bash ): givesyoualiveshellonacomputenode. Goodforsetup,
+debugging,andquicktests.
+• Batchjob( sbatch job.sh ): submitsascriptthatrunsunattended. Thisishowyoushouldrunreal
+workloads. Itqueues,runs,andwritesoutputtoafileevenafteryoulogoff.
+2 Connecting to Rangpur
+Fromaterminal(macOS/Linux,orWindowsPowerShell/WSL),SSHinwithyourUQstudentlogin. Replace
+s4910970 withyourownstudentnumbereverywhereinthisguide.
+1
+COMP3710 GettingStartedonRangpur Semester2,2026
+ssh s4910970@rangpur.compute.eait.uq.edu.au
+Note YoumustbeontheUQnetworkorconnectedtotheUQVPNforthistoworkoff-campus. Enter
+yourUQpasswordwhenprompted.
+Oncein,youareontheloginnodeandyourhomedirectoryis:
+/home/Student/s4910970 # this is also the value of $HOME
+Watch out Everything you do lives in your home directory ( $HOME ), which has a storage quota.
+Avoidkeepinglargedatasetsoroldcondaenvironmentsyounolongerneed.
+Youcaninspectthecluster’spartitionsandnodestateswith:
+sinfo
+Lookforthe comp3710 rows. ThosearetheA100GPUnodesreservedforthiscourse,andthepartition
+youwillrequestforGPUjobs.
+3 Installing Miniconda + PyTorch
+YouwillinstallMinicondaintoyourhomedirectoryandcreatea torch environment. Dothisinsidean
+interactivejob,notontheloginnode. InstallingneedsnoGPU,souseaCPUnodeandkeepthescarce
+A100sfreeforjobsthatactuallytrain.
+3.1 Step 1: Grab an interactive session on a CPU node
+srun --partition=cpu --time=01:00:00 --pty bash
+YourpromptwillchangeonceSlurmplacesyouonacomputenode. Nowrunthefollowingcommandsone
+atatime,readingeachbeforeyoupasteit.
+3.2 Step 2: Point temp files at your home directory
+export TMPDIR=$HOME/tmp
+export TMP=$HOME/tmp
+export TEMP=$HOME/tmp
+mkdir -p $HOME/tmp
+2
+COMP3710 GettingStartedonRangpur Semester2,2026
+3.3 Step 3: Download the Miniconda installer
+cd $HOME
+curl -O https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+3.4 Step 4: Run the installer (unattended, into $HOME/miniconda3)
+bash Miniconda3-latest-Linux-x86_64.sh -b -p $HOME/miniconda3
+The -b flagrunsabatch(noprompts)install; -p setstheinstalllocation.
+3.5 Step 5: Activate conda
+source $HOME/miniconda3/bin/activate
+3.6 Step 6: Accept the Anaconda channel Terms of Service
+Recentcondaversionsrequirethisoncebeforecreatingenvironments.
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r
+3.7 Step 7: Create the torch environment
+conda create -n torch python=3.11 pip -y
+3.8 Step 8: Activate it and install PyTorch
+conda activate torch
+pip3 install --no-cache-dir torch torchvision
+–no-cache-dir avoidsfillingyourhomequotawithpip’sdownloadcache.
+3.9 Step 9: Check the install worked
+YouareonaCPUnode,sodon’texpectCUDAhere. JustconfirmPyTorchimportscleanly:
+python -c "import torch; print('torch', torch.__version__, 'installed OK')"
+You’llconfirmthat CUDA is available inthenextsection,fromajobthatactuallyrunsonaGPU.
+3
+COMP3710 GettingStartedonRangpur Semester2,2026
+Note Tomakecondaavailableautomaticallyinfuturelogins,run conda init bash once,thenlog
+outandbackin. Afterthat, conda activate torch worksstraightfromtheloginnode.
+3.10 Step 10: Release the interactive session
+Whensetupisdone,freethenodeforothers:
+exit
+4 Your first batch job: does CUDA work?
+Nowtherealobjective: submitajobthatrunsonaGPUnodeandreportsCUDAavailability. Twosmallfiles,
+bothcreatedinyourhomedirectory.
+4.1 The Python script
+Create test_cuda.py :
+import torch
+print("CUDA available:", torch.cuda.is_available())
+if torch.cuda.is_available():
+print("Device count :", torch.cuda.device_count())
+print("Device name :", torch.cuda.get_device_name(0))
+4.2 The Slurm submission script
+Create job.sh . Every line starting with #SBATCH is a directive read by the scheduler before your job
+runs.
+#!/bin/bash
+#SBATCH --job-name=cuda-check
+#SBATCH --partition=comp3710
+#SBATCH --gres=gpu:1
+#SBATCH --mem=16G
+#SBATCH --time=00:05:00
+#SBATCH --output=cuda_check_%j.out
+#SBATCH --error=cuda_check_%j.err
+# Activate your conda environment
+source $HOME/miniconda3/bin/activate
+conda activate torch
+# Run the script
+python test_cuda.py
+Whateachdirectivemeans:
+• –job-name : alabelyou’llseeinthequeue.
+4
+COMP3710 GettingStartedonRangpur Semester2,2026
+• –partition=comp3710 : runonthecourse’sA100nodes.
+• –gres=gpu:1 : requestoneGPU(withoutthis, torch.cuda.is_available() is False ).
+• –mem=16G : memoryreservedforthejob.
+• –time=00:05:00 : maxwalltime( HH:MM:SS );thejobiskilledifitrunsover.
+• –output / –error : wherestdout/stderrgo; %j isreplacedbythejobID.
+4.3 Submit and monitor
+sbatch job.sh # submit; prints a job ID
+squeue --me # see your queued / running jobs
+scancel <jobid> # cancel a job if needed
+Whenthejobfinishes,readitsoutput:
+cat cuda_check_<jobid>.out
+You should see CUDA available: True along with the A100 device name. edit on the login node →
+queuewithSlurm→runonaGPUnode→collectoutput. Congratulations,you’redoingHPC.
+5 HPC good practice
+• Never compute on the login node. Editing, git , and small file ops are fine. Training, big installs,
+anddatacrunchingalwaysgoinsideaSlurmjob.
+• Requestonlywhatyouneed. Over-requestingGPUs,memory,ortimemakesyouwaitlongerinthe
+queueandblocksclassmates. Under-requestinggetsyourjobkilled. Tuneit.
+• UseCPUnodesforCPUwork. Installs,dataprep,andlightscriptingdon’tneedaGPU,sosavethe
+A100sfortraining.
+• Useshorttimelimitswhiledebugging. A5-minutejobschedulesfarfasterthana10-hourone. Grow
+thelimitonlyoncethecodeworks.
+• Mindyourhomequota. Everythingyoukeepcountsagainstit,socleanoutoldenvironments,installers
+( Miniconda3-latest-*.sh ),caches,andcheckpointsyounolongerneed.
+• Preferbatchjobsoverinteractiveonesforanythingslow,sincetheydon’tdiewhenyourlaptopsleeps
+oryourSSHconnectiondrops.
+• Freeinteractivesessionswhendone( exit ). AheldGPUyouaren’tusingisaGPUnobodyelse
+canuse.
+• Checkbeforeyouscale. Runonceonatinyinputandshorttimelimittoconfirmitworks,thensubmit
+thefulljob.
+6 Slurm script good practice
+• Always set –job-name , –time , –mem , and –partition explicitly. Don’t rely on defaults you
+haven’tchecked.
+5
+COMP3710 GettingStartedonRangpur Semester2,2026
+• Routeoutputwith %j (e.g. run_%j.out )sorepeatedsubmissionsdon’toverwriteeachother’slogs.
+• Activate your environment inside the script, not just in your interactive shell, because a batch job
+startsfromacleanenvironment.
+• Echousefulcontextatthetopofthescriptfordebugging,e.g.:
+echo "Job $SLURM_JOB_ID on $(hostname), started $(date)"
+nvidia-smi # confirm the GPU you were given
+• Matchyourrequesttoyourcode. IfyourscriptusesoneGPU,requestoneGPU.Askingformoreit
+can’tusejustwastestheallocation.
+• Keepscriptsinversioncontrol,parameterisedwherepossible,soajobisreproducibleandeasyto
+resubmit.
+Command cheat sheet
+Command Whatitdoes
+ssh s4910970@rangpur...uq.edu.au Connecttotheloginnode
+sinfo Listpartitionsandnodestates
+srun --partition=cpu --pty bash InteractiveCPUsession(setup/lightwork)
+srun --partition=comp3710 InteractiveGPUsession(debugging)
+--gres=gpu:1 --pty bash
+sbatch job.sh Submitabatchjob
+squeue --me Showyourjobsinthequeue
+scancel <jobid> Cancelajob
+conda activate torch ActivateyourPyTorchenvironment
+exit Leaveaninteractivesession/logout
+Note Everywhereyousee s4910970 ,substituteyourownUQstudentnumber. Yourhomedirectory
+is /home/Student/s4910970 ,which $HOME expandstoautomatically.
+6
