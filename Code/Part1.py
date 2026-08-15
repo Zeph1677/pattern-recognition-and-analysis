@@ -6,7 +6,7 @@ print("PyTorch  Version:", torch.__version__)
 
 # Device configuration
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-
+print("Using device:", device)
 # grid  for  computing  image , subdivide  the  space
 X, Y = np.mgrid [ -4.0:4:0.01 ,  -4.0:4:0.01]
 
@@ -26,3 +26,14 @@ import matplotlib.pyplot as plt
 plt.imshow(gaussian.cpu().numpy())
 plt.tight_layout()
 # plt.show()
+
+# Task 1.2 AIcode
+frequency = 5.0
+sine_function = torch.sin(frequency * (x + y))
+
+plt.figure(figsize=(8, 6))
+plt.imshow(sine_function.cpu().numpy(), cmap="RdBu_r")
+plt.title("2D Sine Function")
+plt.colorbar(label="Amplitude")
+plt.tight_layout()
+plt.show()
