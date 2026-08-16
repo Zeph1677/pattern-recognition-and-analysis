@@ -43,3 +43,5 @@ def processFractal(a):
 plt.imshow(processFractal(ns.cpu().numpy()))
 plt.tight_layout(pad=0)
 plt.show()
+
+#=======Task 2.2 AI===============

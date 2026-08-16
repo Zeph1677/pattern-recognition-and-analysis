@@ -33,7 +33,7 @@ plt.imshow(gaussian.cpu().numpy())
 # plt.tight_layout()
 # plt.show()
 
-# Task 1.2 AI
+#=======Task 1.2 AI===============
 frequency = 5.0
 sine_function = torch.sin(frequency * (x + y))
 
