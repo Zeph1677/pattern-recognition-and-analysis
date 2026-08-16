@@ -47,3 +47,12 @@ plt.title("2D Cosine Function")
 plt.colorbar(label="Amplitude")
 plt.tight_layout()
 # plt.show()
+
+# Task 1.3.2
+gabor_filter_cos = gaussian * cosine_function
+plt.figure(figsize=(8, 6))
+plt.imshow(gabor_filter_cos.cpu().numpy(), cmap="RdBu_r")
+plt.title("Gabor Filter (Cosine)")
+plt.colorbar(label="Amplitude")
+plt.tight_layout()
+plt.show()
