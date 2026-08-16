@@ -1,3 +1,9 @@
+#REF: ChatGPT helps me to set global vaariables for the project
+# Create Plot directory if it doesn't exist
+import os
+plot_dir = os.path.join(os.path.dirname(__file__), '..', 'Plot')
+os.makedirs(plot_dir, exist_ok=True)
+
 # Task 1.1 code
 import torch
 import numpy as np
@@ -24,7 +30,7 @@ gaussian = torch.exp(-(x**2 + y**2) / 2.0)
 # Plot
 import matplotlib.pyplot as plt
 plt.imshow(gaussian.cpu().numpy())
-plt.tight_layout()
+# plt.tight_layout()
 # plt.show()
 
 # Task 1.2 AI
@@ -35,7 +41,8 @@ plt.figure(figsize=(8, 6))
 plt.imshow(sine_function.cpu().numpy(), cmap="RdBu_r")
 plt.title("2D Sine Function")
 plt.colorbar(label="Amplitude")
-plt.tight_layout()
+plt.savefig(os.path.join(plot_dir, 'sine_function.png'), dpi=100, bbox_inches='tight')
+# plt.tight_layout()
 # plt.show()
 
 # Task 1.3.1
@@ -45,7 +52,8 @@ plt.figure(figsize=(8, 6))
 plt.imshow(cosine_function.cpu().numpy(), cmap="RdBu_r")
 plt.title("2D Cosine Function")
 plt.colorbar(label="Amplitude")
-plt.tight_layout()
+plt.savefig(os.path.join(plot_dir, 'cosine_function.png'), dpi=100, bbox_inches='tight')
+# plt.tight_layout()
 # plt.show()
 
 # Task 1.3.2
@@ -54,5 +62,6 @@ plt.figure(figsize=(8, 6))
 plt.imshow(gabor_filter_cos.cpu().numpy(), cmap="RdBu_r")
 plt.title("Gabor Filter (Cosine)")
 plt.colorbar(label="Amplitude")
-plt.tight_layout()
-plt.show()
+plt.savefig(os.path.join(plot_dir, 'gabor_filter_cos.png'), dpi=100, bbox_inches='tight')
+# plt.tight_layout()
+# plt.show()
