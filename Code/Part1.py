@@ -27,7 +27,7 @@ plt.imshow(gaussian.cpu().numpy())
 plt.tight_layout()
 # plt.show()
 
-# Task 1.2 AIcode
+# Task 1.2 AI
 frequency = 5.0
 sine_function = torch.sin(frequency * (x + y))
 
@@ -36,4 +36,14 @@ plt.imshow(sine_function.cpu().numpy(), cmap="RdBu_r")
 plt.title("2D Sine Function")
 plt.colorbar(label="Amplitude")
 plt.tight_layout()
-plt.show()
+# plt.show()
+
+# Task 1.3.1
+cosine_function = torch.cos(frequency * (x + y))
+
+plt.figure(figsize=(8, 6))
+plt.imshow(cosine_function.cpu().numpy(), cmap="RdBu_r")
+plt.title("2D Cosine Function")
+plt.colorbar(label="Amplitude")
+plt.tight_layout()
+# plt.show()
