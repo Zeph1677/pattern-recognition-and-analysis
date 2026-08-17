@@ -73,13 +73,16 @@ plt.show()
 
 #=======Task 2.3.2 Julia Set Function===============
 
-# Choose a fixed complex constant for the Julia set
-c = torch.complex(
-    torch.tensor(-0.8, device=device),
-    torch.tensor(0.156, device=device)
-)
+# # Choose a fixed complex constant for the Julia set
+# c = torch.complex(
+#     torch.tensor(-0.8, device=device), #实部
+#     torch.tensor(0.156, device=device) #虚部
+# )
+c_real = torch.tensor(-0.7, device=device)
+c_imag = torch.tensor(0.27015, device=device)
+c = torch.complex(c_real, c_imag)
 
-Y_julia, X_julia = Y_zoom, X_zoom
+Y_julia, X_julia = np.mgrid[-1.5:1.5:0.005, -1.5:1.5:0.005]  
 
 xxx = torch.Tensor(X_julia)
 yyy = torch.Tensor(Y_julia)
