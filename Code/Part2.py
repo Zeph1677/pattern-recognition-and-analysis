@@ -75,8 +75,8 @@ plt.show()
 
 # # Choose a fixed complex constant for the Julia set
 # c = torch.complex(
-#     torch.tensor(-0.8, device=device), #实部
-#     torch.tensor(0.156, device=device) #虚部
+#     torch.tensor(-0.162, device=device), #实部
+#     torch.tensor(1.04, device=device) #虚部
 # )
 c_real = torch.tensor(-0.7, device=device)
 c_imag = torch.tensor(0.27015, device=device)
