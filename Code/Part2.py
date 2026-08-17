@@ -45,3 +45,28 @@ plt.tight_layout(pad=0)
 plt.show()
 
 #=======Task 2.3.1 High-resolution zoomed Mandelbrot===============
+
+def MandelbrotSet(zs, z, ns, max_iter=200):
+    for i in range(max_iter):
+        zs_ = zs * zs + z
+        not_diverged = torch.abs(zs_) < 4.0
+        ns += not_diverged
+        zs = zs_
+    return ns
+
+Y_new, X_new = np.mgrid[-0.8:-0.4:0.0015, -0.9:-0.5:0.0015]
+
+xx = torch.Tensor(X_new)
+yy = torch.Tensor(Y_new)
+z_new = torch.complex(xx, yy)
+
+zs_new = z_new.clone()
+ns_new = torch.zeros_like(z_new)
+
+z_new = z_new.to(device)
+zs_new = zs_new.to(device)
+ns_new = ns_new.to(device)
+
+fig_new = plt.figure(figsize=(16, 10))
+plt.imshow(processFractal(MandelbrotSet(zs_new, z_new, ns_new).cpu().numpy()))
+plt.show()
