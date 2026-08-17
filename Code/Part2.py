@@ -54,19 +54,43 @@ def MandelbrotSet(zs, z, ns, max_iter=200):
         zs = zs_
     return ns
 
-Y_new, X_new = np.mgrid[-0.8:-0.4:0.0015, -0.9:-0.5:0.0015]
+Y_zoom, X_zoom = np.mgrid[-0.8:-0.4:0.0015, -0.9:-0.5:0.0015]
 
-xx = torch.Tensor(X_new)
-yy = torch.Tensor(Y_new)
-z_new = torch.complex(xx, yy)
+xx = torch.Tensor(X_zoom)
+yy = torch.Tensor(Y_zoom)
+z_zoom = torch.complex(xx, yy)
 
-zs_new = z_new.clone()
-ns_new = torch.zeros_like(z_new)
+zs_zoom = z_zoom.clone()
+ns_zoom = torch.zeros_like(z_zoom)
 
-z_new = z_new.to(device)
-zs_new = zs_new.to(device)
-ns_new = ns_new.to(device)
+z_zoom = z_zoom.to(device)
+zs_zoom = zs_zoom.to(device)
+ns_zoom = ns_zoom.to(device)
 
-fig_new = plt.figure(figsize=(16, 10))
-plt.imshow(processFractal(MandelbrotSet(zs_new, z_new, ns_new).cpu().numpy()))
+fig_zoom = plt.figure(figsize=(16, 10))
+plt.imshow(processFractal(MandelbrotSet(zs_zoom, z_zoom, ns_zoom).cpu().numpy()))
+plt.show()
+
+#=======Task 2.3.2 Julia Set Function===============
+
+# Choose a fixed complex constant for the Julia set
+c = torch.complex(
+    torch.tensor(-0.8, device=device),
+    torch.tensor(0.156, device=device)
+)
+
+Y_julia, X_julia = Y_zoom, X_zoom
+
+xxx = torch.Tensor(X_julia)
+yyy = torch.Tensor(Y_julia)
+z_julia = torch.complex(xxx, yyy)
+
+zs_julia = z_julia.clone()
+ns_julia = torch.zeros_like(z_julia)
+
+z_julia = z_julia.to(device)
+zs_julia = zs_julia.to(device)
+ns_julia = ns_julia.to(device)
+fig_julia = plt.figure(figsize=(16, 10))
+plt.imshow(processFractal(MandelbrotSet(zs_julia, z_julia, ns_julia).cpu().numpy()))
 plt.show()
