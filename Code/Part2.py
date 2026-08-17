@@ -45,6 +45,9 @@ plt.tight_layout(pad=0)
 plt.show()
 
 #=======Task 2.3.1 High-resolution zoomed Mandelbrot===============
+import os
+plot_dir = os.path.join(os.path.dirname(__file__), '..', 'Plot')
+os.makedirs(plot_dir, exist_ok=True)
 
 def MandelbrotSet(zs, z, ns, max_iter=200):
     for i in range(max_iter):
@@ -69,6 +72,7 @@ ns_zoom = ns_zoom.to(device)
 
 fig_zoom = plt.figure(figsize=(16, 10))
 plt.imshow(processFractal(MandelbrotSet(zs_zoom, z_zoom, ns_zoom).cpu().numpy()))
+plt.savefig(os.path.join(plot_dir, 'Mandelbrot Fractal (zoomed).png'), dpi=100, bbox_inches='tight')
 plt.show()
 
 #=======Task 2.3.2 Julia Set Function===============
@@ -96,4 +100,5 @@ zs_julia = zs_julia.to(device)
 ns_julia = ns_julia.to(device)
 fig_julia = plt.figure(figsize=(16, 10))
 plt.imshow(processFractal(MandelbrotSet(zs_julia, z_julia, ns_julia).cpu().numpy()))
+plt.savefig(os.path.join(plot_dir, 'Julia set.png'), dpi=100, bbox_inches='tight')
 plt.show()
