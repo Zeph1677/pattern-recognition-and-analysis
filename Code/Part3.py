@@ -72,3 +72,23 @@ plt.title('Burning Ship Fractal (zoomed view)')
 plt.tight_layout(pad=0)
 plt.savefig(os.path.join(plot_dir, 'burning_ship_zoom.png'), dpi=100, bbox_inches='tight')
 plt.show()
+
+
+# ============ Task 3.4: Alternative View with Different Parameters ============ 
+Y_alt, X_alt = np.mgrid[-2.0:0.8:0.004, -2.2:2.2:0.004]
+
+x_alt = torch.Tensor(X_alt).to(device)
+y_alt = torch.Tensor(Y_alt).to(device)
+
+c_alt = torch.complex(x_alt, y_alt)
+z_alt = torch.zeros_like(c_alt)
+ns_alt = torch.zeros_like(c_alt)
+
+ns_alt = BurningShipSet(c_alt, z_alt, ns_alt, max_iter=180)
+
+fig_alt = plt.figure(figsize=(16, 10))
+plt.imshow(processFractal(ns_alt.cpu().numpy()))
+plt.title('Burning Ship Fractal (alternative region)')
+plt.tight_layout(pad=0)
+plt.savefig(os.path.join(plot_dir, 'burning_ship_alt.png'), dpi=100, bbox_inches='tight')
+plt.show()
