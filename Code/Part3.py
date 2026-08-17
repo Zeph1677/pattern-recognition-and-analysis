@@ -31,3 +31,25 @@ def BurningShipSet(c, z, ns, max_iter=200):
         not_diverged = torch.abs(z) < 4.0
         ns += not_diverged
     return ns
+
+# ============ Task 3.2: Standard Burning Ship View ============ 
+Y, X = np.mgrid[-2.2:1.2:0.005, -3.0:3.0:0.005]
+
+x = torch.Tensor(X).to(device)
+y = torch.Tensor(Y).to(device)
+
+c = torch.complex(x, y)
+z = torch.zeros_like(c)
+ns = torch.zeros_like(c)
+
+z = z.to(device)
+ns = ns.to(device)
+
+ns = BurningShipSet(c, z, ns, max_iter=200)
+
+fig = plt.figure(figsize=(16, 10))
+plt.imshow(processFractal(ns.cpu().numpy()))
+plt.title('Burning Ship Fractal (standard view)')
+plt.tight_layout(pad=0)
+plt.savefig(os.path.join(plot_dir, 'burning_ship_standard.png'), dpi=100, bbox_inches='tight')
+plt.show()
