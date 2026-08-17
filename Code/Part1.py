@@ -30,10 +30,11 @@ gaussian = torch.exp(-(x**2 + y**2) / 2.0)
 # Plot
 import matplotlib.pyplot as plt
 plt.imshow(gaussian.cpu().numpy())
-# plt.tight_layout()
-# plt.show()
+plt.tight_layout()
+plt.show()
 
 #=======Task 1.2 AI===============
+# Task 1.2: use the same x and y grid to create a 2D sine function
 frequency = 5.0
 sine_function = torch.sin(frequency * (x + y))
 
@@ -42,10 +43,10 @@ plt.imshow(sine_function.cpu().numpy(), cmap="RdBu_r")
 plt.title("2D Sine Function")
 plt.colorbar(label="Amplitude")
 plt.savefig(os.path.join(plot_dir, 'sine_function.png'), dpi=100, bbox_inches='tight')
-# plt.tight_layout()
-# plt.show()
+plt.tight_layout()
+plt.show()
 
-# Task 1.3.1
+#==========Task 1.3.1=========
 cosine_function = torch.cos(frequency * (x + y))
 
 plt.figure(figsize=(8, 6))
@@ -53,15 +54,19 @@ plt.imshow(cosine_function.cpu().numpy(), cmap="RdBu_r")
 plt.title("2D Cosine Function")
 plt.colorbar(label="Amplitude")
 plt.savefig(os.path.join(plot_dir, 'cosine_function.png'), dpi=100, bbox_inches='tight')
-# plt.tight_layout()
-# plt.show()
+plt.tight_layout()
+plt.show()
 
-# Task 1.3.2
-gabor_filter_cos = gaussian * cosine_function
+#===========Task 1.3.2=========
+
+# gabor_filter_cos = gaussian * cosine_function
+gabor_filter_sin = gaussian * sine_function
+
 plt.figure(figsize=(8, 6))
-plt.imshow(gabor_filter_cos.cpu().numpy(), cmap="RdBu_r")
-plt.title("Gabor Filter (Cosine)")
+# plt.imshow(gabor_filter_cos.cpu().numpy(), cmap="RdBu_r")
+plt.imshow(gabor_filter_sin.cpu().numpy(), cmap="RdBu_r")
+plt.title("Gabor Filter")
 plt.colorbar(label="Amplitude")
-plt.savefig(os.path.join(plot_dir, 'gabor_filter_cos.png'), dpi=100, bbox_inches='tight')
-# plt.tight_layout()
-# plt.show()
+plt.savefig(os.path.join(plot_dir, 'gabor_filter.png'), dpi=100, bbox_inches='tight')
+plt.tight_layout()
+plt.show()
