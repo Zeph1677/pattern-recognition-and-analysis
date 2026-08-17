@@ -44,4 +44,4 @@ plt.imshow(processFractal(ns.cpu().numpy()))
 plt.tight_layout(pad=0)
 plt.show()
 
-#=======Task 2.2 AI===============
+#=======Task 2.3.1 High-resolution zoomed Mandelbrot===============
