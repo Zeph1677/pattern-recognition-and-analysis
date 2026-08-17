@@ -53,3 +53,22 @@ plt.title('Burning Ship Fractal (standard view)')
 plt.tight_layout(pad=0)
 plt.savefig(os.path.join(plot_dir, 'burning_ship_standard.png'), dpi=100, bbox_inches='tight')
 plt.show()
+
+# ============ Task 3.3: High-Resolution Zoom ============ 
+Y_zoom, X_zoom = np.mgrid[-1.3:-0.6:0.002, -0.9:-0.1:0.002]
+
+x_zoom = torch.Tensor(X_zoom).to(device)
+y_zoom = torch.Tensor(Y_zoom).to(device)
+
+c_zoom = torch.complex(x_zoom, y_zoom)
+z_zoom = torch.zeros_like(c_zoom)
+ns_zoom = torch.zeros_like(c_zoom)
+
+ns_zoom = BurningShipSet(c_zoom, z_zoom, ns_zoom, max_iter=250)
+
+fig_zoom = plt.figure(figsize=(16, 10))
+plt.imshow(processFractal(ns_zoom.cpu().numpy()))
+plt.title('Burning Ship Fractal (zoomed view)')
+plt.tight_layout(pad=0)
+plt.savefig(os.path.join(plot_dir, 'burning_ship_zoom.png'), dpi=100, bbox_inches='tight')
+plt.show()
