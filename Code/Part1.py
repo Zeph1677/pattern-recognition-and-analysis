@@ -1,4 +1,4 @@
-#REF: ChatGPT helps me to set global vaariables for the project
+#REF: ChatGPT helps me to set global variables for the project
 # Create Plot directory if it doesn't exist
 import os
 plot_dir = os.path.join(os.path.dirname(__file__), '..', 'Plot')
@@ -33,9 +33,11 @@ plt.imshow(gaussian.cpu().numpy())
 plt.tight_layout()
 plt.show()
 
-#=======Task 1.2 AI===============
-# Task 1.2: use the same x and y grid to create a 2D sine function
-frequency = 5.0
+# ============ Part 1.1.2: 2D Sine Function ============
+#REF: ChatGPT helps me to code the 2D sine function using PyTorch tensors
+
+# Frequency parameter to control stripe density
+frequency = 5.0 
 sine_function = torch.sin(frequency * (x + y))
 
 plt.figure(figsize=(8, 6))
@@ -46,7 +48,7 @@ plt.savefig(os.path.join(plot_dir, 'sine_function.png'), dpi=100, bbox_inches='t
 plt.tight_layout()
 plt.show()
 
-#==========Task 1.3.1=========
+# ============ Part 1.1.3.1: cosine function ============
 cosine_function = torch.cos(frequency * (x + y))
 
 plt.figure(figsize=(8, 6))
@@ -57,7 +59,7 @@ plt.savefig(os.path.join(plot_dir, 'cosine_function.png'), dpi=100, bbox_inches=
 plt.tight_layout()
 plt.show()
 
-#===========Task 1.3.2=========
+# ============ Part 1.1.3.2: Gabor Filter (Modulation) ============
 
 # gabor_filter_cos = gaussian * cosine_function
 gabor_filter_sin = gaussian * sine_function
