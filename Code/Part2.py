@@ -86,6 +86,14 @@ c_real = torch.tensor(-0.7, device=device)
 c_imag = torch.tensor(0.27015, device=device)
 c = torch.complex(c_real, c_imag)
 
+def JuliaSet(zs, z, c, ns, max_iter=200):
+    for i in range(max_iter):
+        zs_ = zs * zs + c  
+        not_diverged = torch.abs(zs_) < 4.0
+        ns += not_diverged
+        zs = zs_
+    return ns
+
 Y_julia, X_julia = np.mgrid[-1.5:1.5:0.005, -1.5:1.5:0.005]  
 
 xxx = torch.Tensor(X_julia)
@@ -99,6 +107,6 @@ z_julia = z_julia.to(device)
 zs_julia = zs_julia.to(device)
 ns_julia = ns_julia.to(device)
 fig_julia = plt.figure(figsize=(16, 10))
-plt.imshow(processFractal(MandelbrotSet(zs_julia, z_julia, ns_julia).cpu().numpy()))
+plt.imshow(processFractal(JuliaSet(zs_julia, z_julia, c, ns_julia).cpu().numpy()))
 plt.savefig(os.path.join(plot_dir, 'Julia set.png'), dpi=100, bbox_inches='tight')
 plt.show()
