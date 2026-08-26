@@ -76,3 +76,21 @@ def plot_gallery(images, titles, h, w, n_row=3, n_col=4):
 eigenface_titles = ["eigenface %d" % i for i in range(eigenfaces.shape[0])]
 plot_gallery(eigenfaces, eigenface_titles, h, w)
 plt.show()
+
+# ============================================================================
+# 5. Evaluate dimensionality reduction via a compactness plot
+#    (cumulative explained variance ratio)
+# ============================================================================
+explained_variance = (S ** 2) / (n_samples - 1)
+total_var = explained_variance.sum()
+explained_variance_ratio = explained_variance / total_var
+ratio_cumsum = np.cumsum(explained_variance_ratio)
+print(ratio_cumsum.shape)
+
+eigenvalueCount = np.arange(n_components)
+plt.plot(eigenvalueCount, ratio_cumsum[:n_components])
+plt.title('Compactness')
+plt.xlabel('Number of Components')
+plt.ylabel('Cumulative Explained Variance Ratio')
+plt.grid(True)
+plt.show()
