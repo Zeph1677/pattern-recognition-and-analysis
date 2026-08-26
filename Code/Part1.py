@@ -55,7 +55,7 @@ for i , Nh in enumerate ( harmonics , start =2) :
     plt.legend ()
 
 plt.tight_layout ()
-# plt.show ()
+plt.show ()
 
 # 2. Apply the DFT and time the execution
 def naive_dft(x):
@@ -119,11 +119,11 @@ xf = np.fft.fftfreq (N , d = T / N ) [: N //2]
 magnitude = 2.0 / N * np.abs (fft_result [: N //2])
 
 # 5. Visualize the Results
-plt.style.use ( 'seaborn - v0_8 - darkgrid')
+plt.style.use('seaborn-v0_8-darkgrid')
 fig, (ax1, ax2 ) = plt . subplots (2 , 1 , figsize =(12 , 10) )
 
 # Plot the original time - domain signal
-ax1.plot (t , signal , color = 'c ')
+ax1.plot (t , signal , color = 'cyan')
 ax1.set_title ( ' Input Sine Wave Signal ' , fontsize =16)
 ax1.set_xlabel ( ' Time ( s ) ' , fontsize =12)
 ax1.set_ylabel ( ' Amplitude ' , fontsize =12)
@@ -145,7 +145,7 @@ ax2.grid ( True )
 for i in range (20) :
     if i < len ( xf ) and i % 2 == 1: # Only plot odd harmonics
         ax2 . axvline (
-        xf [ i ] , color = 'r ' , linestyle = ' -- ' , alpha =0.7 ,
+        xf [ i ] , color = 'r' , linestyle = '--' , alpha =0.7 ,
         label = f'f { i }: { i }* f0 = { xf [ i ]:.1f} Hz '
         )
 
