@@ -94,3 +94,25 @@ plt.xlabel('Number of Components')
 plt.ylabel('Cumulative Explained Variance Ratio')
 plt.grid(True)
 plt.show()
+
+# ============================================================================
+# 6. Random Forest classifier on the reduced PCA feature space
+# ============================================================================
+from sklearn.ensemble import RandomForestClassifier
+
+# Build random forest
+estimator = RandomForestClassifier(n_estimators=150, max_depth=15,
+                                   max_features=150)
+estimator.fit(X_transformed, y_train)  # expects X as [n_samples, n_features]
+predictions = estimator.predict(X_test_transformed)
+
+correct = predictions == y_test
+total_test = len(X_test_transformed)
+
+# print("Gnd Truth:", y_test)
+print("Total Testing", total_test)
+print("Predictions", predictions)
+print("Which Correct:", correct)
+print("Total Correct:", np.sum(correct))
+print("Accuracy:", np.sum(correct) / total_test)
+print(classification_report(y_test, predictions, target_names=target_names))
