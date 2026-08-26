@@ -89,3 +89,15 @@ fft_result = np.fft.fft(signal)
 end_time_fft = time.time()
 fft_duration = end_time_fft - start_time_fft
 
+
+# 3. Print Timings and Verification
+print ( " --- DFT / FFT Performance Comparison ---" )
+print (f" Naive DFT Execution Time : { naive_duration :.6 f } seconds " )
+print (f" NumPy FFT Execution Time : { fft_duration :.6 f } seconds " )
+
+if fft_duration > 0:
+    print(f" FFT is approximately { naive_duration / fft_duration :.2 f } times faster.")
+else :
+    print("FFT was too fast to measure a significant duration difference.")
+
+print(f"\nOur DFT implementation is close to NumPy 's FFT : { np . allclose ( dft_result ,fft_result )}")
