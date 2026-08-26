@@ -28,3 +28,33 @@ print("Total dataset size:")
 print("n_samples: %d" % n_samples)
 print("n_features: %d" % n_features)
 print("n_classes: %d" % n_classes)
+
+# ============================================================================
+# 2. Split into training and test sets
+# ============================================================================
+# It is important in machine learning to split the data accordingly into
+# training and testing sets to avoid contamination of the model.
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25,
+                                                    random_state=42)
+
+# ============================================================================
+# 3. Compute PCA (Eigenfaces) via eigen-decomposition
+# ============================================================================
+n_components = 150
+
+# Center the data by removing the mean of the training set
+mean = np.mean(X_train, axis=0)
+X_train_centered = X_train - mean
+X_test_centered = X_test - mean
+
+# Eigen-decomposition (SVD) of the centered training data
+U, S, V = np.linalg.svd(X_train_centered, full_matrices=False)
+components = V[:n_components]
+eigenfaces = components.reshape((n_components, h, w))
+
+# Project the training and test data into the PCA subspace ("face space")
+X_transformed = np.dot(X_train_centered, components.T)
+print(X_transformed.shape)
+
+X_test_transformed = np.dot(X_test_centered, components.T)
+print(X_test_transformed.shape)
