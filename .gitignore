@@ -1,0 +1,6 @@
+# Project specific
+*.png
+*.jpg
+
+Temp/
+keras_png_slices_data*
