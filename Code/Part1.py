@@ -56,3 +56,36 @@ for i , Nh in enumerate ( harmonics , start =2) :
 
 plt.tight_layout ()
 plt.show ()
+
+# 2. Apply the DFT and time the execution
+def naive_dft(x):
+    """
+    Compute the Discrete Fourier Transform ( DFT ) of a 1 D signal .
+    This is a " naive " implementation that directly follows the DFT formula ,
+    which has a time complexity of O ( N ^2) .
+    Args :
+        x ( np . ndarray ) : The input signal , a 1 D NumPy array .
+    Returns :
+        np . ndarray : The complex - valued DFT of the input signal .
+    """
+
+    N = len(x)
+    X = np.zeros(N, dtype=np.complex128)
+    for k in range(N):
+        for n in range(N):
+            angle = -2j * np.pi * k * n / N
+            X[k] += x[n] * np.exp(angle)
+    return X
+
+signal = square_wave_fourier(t, f0, 50)
+
+start_time_naive = time.time()
+dft_result = naive_dft(signal)
+end_time_naive = time.time()
+naive_duration = end_time_naive - start_time_naive
+
+start_time_fft = time.time()
+fft_result = np.fft.fft(signal)
+end_time_fft = time.time()
+fft_duration = end_time_fft - start_time_fft
+
