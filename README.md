@@ -2,7 +2,7 @@
 
 Pattern Recognition | Lab Demonstration 2 | COMP3710
 
-This repository contains the practical work for **COMP3710 Lab Demonstration 2**. It comprises four parts exploring dimensionality reduction, classification, and deep learning pipelines using NumPy, TensorFlow/Keras and PyTorch. The centrepiece of this project is **Task 2 (UNet)** — a convolutional neural network for semantic segmentation of brain MRI slices from the **Preprocessed OASIS dataset**.
+This repository contains the practical work for **COMP3710 Lab Demonstration 2**. It now includes complete code for all four parts of the lab, plus English and Chinese Markdown write-ups. The centrepiece of this project is **Task 2 (UNet)** — a convolutional neural network for semantic segmentation of brain MRI slices from the **Preprocessed OASIS dataset**.
 
 ---
 
@@ -16,6 +16,7 @@ This repository contains the practical work for **COMP3710 Lab Demonstration 2**
   - [Part 2 – Eigenfaces (PCA + Random Forest)](#part-2--eigenfaces-pca--random-forest)
   - [Part 3 – CNNs](#part-3--cnns)
   - [Part 4 – Recognition: UNet Brain MRI Segmentation](#part-4--recognition-unet-brain-mri-segmentation)
+- [Documentation](#documentation)
 - [Installation](#installation)
 - [Usage](#usage)
 - [Results](#results)
@@ -47,13 +48,19 @@ COMP3710_Demo2/
 │   └── ...                     # (Parts 2–4 scripts)
 ├── txtFile/
 │   └── COMP3710_Lab_2_2026.txt # Plain-text copy of the lab spec
+├── Reports/
+│   ├── Part1.md                # English report for Part 1
+│   ├── Part2.md                # English report for Part 2
+│   ├── Part3.md                # English report for Part 3
+│   ├── Part4.md                # English report for Part 4
+│   └── COMP3710_Lab2_中文作业说明.md # Full Chinese lab write-up
 └── keras_png_slices_data/      # Extracted OASIS dataset (git-ignored)
-    ├── keras_png_slices_train/       # 9,664 input MRI slices
-    ├── keras_png_slices_seg_train/   # 9,664 segmentation masks
-    ├── keras_png_slices_validate/    # 1,120 validation slices
-    ├── keras_png_slices_seg_validate/# 1,120 validation masks
-    ├── keras_png_slices_test/        # 544 test slices
-    └── keras_png_slices_seg_test/    # 544 test masks
+  ├── keras_png_slices_train/       # 9,664 input MRI slices
+  ├── keras_png_slices_seg_train/   # 9,664 segmentation masks
+  ├── keras_png_slices_validate/    # 1,120 validation slices
+  ├── keras_png_slices_seg_validate/ # 1,120 validation masks
+  ├── keras_png_slices_test/        # 544 test slices
+  └── keras_png_slices_seg_test/    # 544 test masks
 ```
 
 > The extracted dataset and the original archive are excluded from version control via `.gitignore` to keep the repository lightweight.
@@ -108,7 +115,7 @@ Using the "Labeled Faces in the Wild" (LFW) dataset:
 
 ### Part 3 – CNNs
 
-- **3.1 CNN Classifier** — a CNN (two 3×3 conv layers with 32 filters each plus dense layers) to classify LFW faces, using the Adam optimiser and (sparse) categorical cross-entropy.
+- **3.1 CNN Classifier** — a CNN (two 3×3 conv layers with 32 filters each plus dense layers) to classify LFW faces, using the Adam optimiser and categorical cross-entropy.
 - **3.2 DAWNBench Challenge** — a fast CIFAR-10 classifier using a ResNet-18 style network, targeting >90% accuracy in a trainable time, optionally with mixed precision to reach 94%.
 
 ### Part 4 – Recognition: UNet Brain MRI Segmentation
@@ -121,7 +128,17 @@ The main contribution. A **UNet-style** convolutional network performs voxel-wis
 - **Architecture:** classic UNet with encoder/decoder blocks and skip connections to preserve spatial detail.
 - **Target:** achieve a Dice score (`DSC`) greater than `0.9` over all labels, validated on the test set, with segmentation overlays visualised to justify the scores.
 
-> More implementation details, training configuration, and quantitative/qualitative results are provided alongside the training scripts once finalised.
+The implementation is in [Code/Part4.py](Code/Part4.py) and includes dataset pairing, one-hot mask handling, training, Dice evaluation, checkpointing, and inference visualisation.
+
+---
+
+## Documentation
+
+- [English Part 1 report](Reports/Part1.md)
+- [English Part 2 report](Reports/Part2.md)
+- [English Part 3 report](Reports/Part3.md)
+- [English Part 4 report](Reports/Part4.md)
+- [Chinese full lab write-up](Reports/COMP3710_Lab2_中文作业说明.md)
 
 ---
 
@@ -135,9 +152,9 @@ cd COMP3710_Demo2
 pip install -r requirements.txt
 ```
 
-**Core dependencies:** `numpy`, `matplotlib`, `Pillow`, `scikit-learn`, `tensorflow` (or `pytorch`), `pandas`.
+**Core dependencies:** `numpy`, `matplotlib`, `Pillow`, `scikit-learn`, `torch`, `torchvision`.
 
-> A `requirements.txt` will be added once all scripts are finalised. The CUDA/TensorFlow build should be selected to match your GPU (e.g. for the UQ Rangpur HPC cluster).
+The current codebase is implemented in PyTorch for Parts 3 and 4, while Parts 1 and 2 use NumPy and scikit-learn.
 
 ---
 
@@ -163,14 +180,27 @@ keras_png_slices_data/
 # Part 1 – DFT demo
 python Code/Part1.py
 
-# (Parts 2–4 to be run from their respective scripts)
+# Part 2 – Eigenfaces
+python Code/Part2.py
+
+# Part 3 – CNNs
+python Code/Part3.py --mode all
+
+# Part 4 – UNet segmentation
+python Code/Part4.py --epochs 10 --batch-size 8
+
 ```
 
 ---
 
 ## Results
 
-*Section under construction.* Quantitative metrics (e.g. per-class and mean Dice scores) and qualitative segmentation overlays will be added here once the UNet training is complete.
+Quantitative metrics and qualitative outputs should be collected from the script runs on your local machine or lab environment:
+
+- Part 1: DFT vs FFT timing comparison and spectrum plots.
+- Part 2: Eigenface gallery, compactness plot, and classification report.
+- Part 3: LFW CNN metrics and CIFAR-10 ResNet-18 accuracy.
+- Part 4: Dice scores, checkpointed model, and segmentation overlays.
 
 ---
 
