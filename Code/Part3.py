@@ -111,3 +111,53 @@ class ResNet18CIFAR(nn.Module):
         x = torch.flatten(x, 1)
         return self.fc(x)
 
+
+def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, criterion: nn.Module, device: torch.device, scaler: torch.cuda.amp.GradScaler | None = None) -> tuple[float, float]:
+    model.train()
+    running_loss = 0.0
+    total = 0
+    correct = 0
+    use_amp = scaler is not None and device.type == "cuda"
+
+    for inputs, targets in loader:
+        inputs = inputs.to(device)
+        targets = targets.to(device)
+        optimizer.zero_grad(set_to_none=True)
+
+        with torch.cuda.amp.autocast(enabled=use_amp):
+            outputs = model(inputs)
+            loss = criterion(outputs, targets)
+
+        if scaler is not None and use_amp:
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            loss.backward()
+            optimizer.step()
+
+        running_loss += loss.item() * inputs.size(0)
+        predictions = outputs.argmax(dim=1)
+        correct += (predictions == targets).sum().item()
+        total += targets.size(0)
+
+    return running_loss / total, correct / total
+
+
+@torch.no_grad()
+def evaluate(model: nn.Module, loader: DataLoader, criterion: nn.Module, device: torch.device) -> tuple[float, float]:
+    model.eval()
+    running_loss = 0.0
+    total = 0
+    correct = 0
+    for inputs, targets in loader:
+        inputs = inputs.to(device)
+        targets = targets.to(device)
+        outputs = model(inputs)
+        loss = criterion(outputs, targets)
+        running_loss += loss.item() * inputs.size(0)
+        predictions = outputs.argmax(dim=1)
+        correct += (predictions == targets).sum().item()
+        total += targets.size(0)
+    return running_loss / total, correct / total
+
