@@ -75,12 +75,12 @@ The **Preprocessed OASIS dataset** is a collection of skull-stripped, preprocess
 - **Segmentation masks:** named with a `seg_` prefix (`seg_XXX_slice_YY.nii.png`) and paired to inputs by base name.
 - **Label encoding:** masks contain the integer-coded values `{0, 85, 170, 255}` which map linearly to four tissue classes `{0, 1, 2, 3}` (factor of `85`).
 
-| Split     | Image slices | Segmentation masks |
-|-----------|--------------|--------------------|
-| Train     | 9,664        | 9,664              |
-| Validate  | 1,120        | 1,120              |
-| Test      | 544          | 544                |
-| **Total** | **11,328**   | **11,328**         |
+| Split           | Image slices     | Segmentation masks |
+| --------------- | ---------------- | ------------------ |
+| Train           | 9,664            | 9,664              |
+| Validate        | 1,120            | 1,120              |
+| Test            | 544              | 544                |
+| **Total** | **11,328** | **11,328**   |
 
 ### Preprocessing
 
@@ -134,11 +134,9 @@ The implementation is in [Code/Part4.py](Code/Part4.py) and includes dataset pai
 
 ## Documentation
 
-- [English Part 1 report](Reports/Part1.md)
-- [English Part 2 report](Reports/Part2.md)
-- [English Part 3 report](Reports/Part3.md)
-- [English Part 4 report](Reports/Part4.md)
-- [Chinese full lab write-up](Reports/COMP3710_Lab2_中文作业说明.md)
+- [作业完成指导（Guidance）](Code/作业完成指导.md) — how-to, thought-question answers & marking points for Parts 1–3 (Part 4 parked)
+- [Part 1 report](Code/Part1.md)
+- [Part 2 report](Code/Part2.md)
 
 ---
 
@@ -217,4 +215,3 @@ This project is part of a COMP3710 assessment. Contributions from collaborators 
 ## License
 
 This project is created for educational purposes as part of the COMP3710 Pattern Recognition course at The University of Queensland.
-
