@@ -161,3 +161,75 @@ def evaluate(model: nn.Module, loader: DataLoader, criterion: nn.Module, device:
         total += targets.size(0)
     return running_loss / total, correct / total
 
+
+def build_lfw_dataloaders(batch_size: int) -> tuple[DataLoader, DataLoader, DataLoader, np.ndarray, tuple[int, int]]:
+    """Load LFW, build a stratified train/val/test split and return the loaders.
+
+    The images are already in ``[0, 1]``; a channel axis is added so the tensors
+    are 4D ``(N, 1, H, W)`` as required by the convolution layers.
+    """
+    lfw_people = fetch_lfw_people(min_faces_per_person=70, resize=0.4)
+    X = lfw_people.images.astype(np.float32) / 255.0
+    y = lfw_people.target.astype(np.int64)
+    target_names = lfw_people.target_names
+    _, height, width = X.shape
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.25,
+        random_state=DEFAULT_SEED,
+        stratify=y,
+    )
+
+    X_train, X_val, y_train, y_val = train_test_split(
+        X_train,
+        y_train,
+        test_size=0.2,
+        random_state=DEFAULT_SEED,
+        stratify=y_train,
+    )
+
+    def to_tensor(images: np.ndarray, labels: np.ndarray) -> TensorDataset:
+        image_tensor = torch.from_numpy(images[:, np.newaxis, :, :])
+        label_tensor = torch.from_numpy(labels)
+        return TensorDataset(image_tensor, label_tensor)
+
+    train_loader = DataLoader(to_tensor(X_train, y_train), batch_size=batch_size, shuffle=True)
+    val_loader = DataLoader(to_tensor(X_val, y_val), batch_size=batch_size, shuffle=False)
+    test_loader = DataLoader(to_tensor(X_test, y_test), batch_size=batch_size, shuffle=False)
+    return train_loader, val_loader, test_loader, target_names, (height, width)
+
+
+def run_lfw_cnn(epochs: int, batch_size: int, learning_rate: float, device: torch.device) -> None:
+    """Train the LFW CNN (Part 3.1) and report a classification report on test."""
+    train_loader, val_loader, test_loader, target_names, input_shape = build_lfw_dataloaders(batch_size)
+    model = LFWCNN(input_shape=input_shape, num_classes=len(target_names)).to(device)
+    criterion = nn.CrossEntropyLoss()
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+
+    print("\n=== Part 3.1 - LFW CNN Classifier ===")
+    for epoch in range(1, epochs + 1):
+        train_loss, train_acc = train_one_epoch(model, train_loader, optimizer, criterion, device)
+        val_loss, val_acc = evaluate(model, val_loader, criterion, device)
+        print(
+            f"Epoch {epoch:02d} | train_loss={train_loss:.4f} | train_acc={train_acc:.4f} | "
+            f"val_loss={val_loss:.4f} | val_acc={val_acc:.4f}"
+        )
+
+    model.eval()
+    all_predictions = []
+    all_targets = []
+    with torch.no_grad():
+        for inputs, targets in test_loader:
+            inputs = inputs.to(device)
+            outputs = model(inputs)
+            predictions = outputs.argmax(dim=1).cpu().numpy()
+            all_predictions.append(predictions)
+            all_targets.append(targets.numpy())
+
+    y_pred = np.concatenate(all_predictions)
+    y_true = np.concatenate(all_targets)
+    print("Test accuracy:", (y_pred == y_true).mean())
+    print(classification_report(y_true, y_pred, target_names=target_names))
+
