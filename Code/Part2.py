@@ -34,8 +34,14 @@ print("n_classes: %d" % n_classes)
 # ============================================================================
 # It is important in machine learning to split the data accordingly into
 # training and testing sets to avoid contamination of the model.
+# We stratify by label because LFW is class-imbalanced; stratification keeps
+# the per-class proportions the same in the train and test sets.
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25,
-                                                    random_state=42)
+                                                    random_state=42,
+                                                    stratify=y)
+
+print("Training samples: %d" % X_train.shape[0])
+print("Test samples: %d" % X_test.shape[0])
 
 # ============================================================================
 # 3. Compute PCA (Eigenfaces) via eigen-decomposition
@@ -81,7 +87,10 @@ plt.show()
 # 5. Evaluate dimensionality reduction via a compactness plot
 #    (cumulative explained variance ratio)
 # ============================================================================
-explained_variance = (S ** 2) / (n_samples - 1)
+# The SVD was computed from the training matrix, so the number of training
+# samples (not the full n_samples) is the correct denominator for the variance.
+n_train = X_train.shape[0]
+explained_variance = (S ** 2) / (n_train - 1)
 total_var = explained_variance.sum()
 explained_variance_ratio = explained_variance / total_var
 ratio_cumsum = np.cumsum(explained_variance_ratio)
