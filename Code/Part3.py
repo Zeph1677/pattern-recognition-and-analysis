@@ -286,3 +286,36 @@ def run_cifar10_resnet18(epochs: int, batch_size: int, learning_rate: float, dev
     print(f"Test loss: {test_loss:.4f}")
     print(f"Test accuracy: {test_acc:.4f}")
 
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="COMP3710 Lab Part 3 - CNN classifiers")
+    parser.add_argument("--mode", choices=["lfw", "cifar", "all"], default="all")
+    parser.add_argument("--epochs", type=int, default=5)
+    parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument("--learning-rate", type=float, default=1e-3)
+    parser.add_argument("--mixed-precision", action="store_true")
+    return parser.parse_args()
+
+
+def main() -> None:
+    set_seed()
+    args = parse_args()
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    print("Using device:", device)
+
+    if args.mode in {"lfw", "all"}:
+        run_lfw_cnn(args.epochs, args.batch_size, args.learning_rate, device)
+
+    if args.mode in {"cifar", "all"}:
+        run_cifar10_resnet18(
+            epochs=args.epochs,
+            batch_size=args.batch_size,
+            learning_rate=0.1,
+            device=device,
+            mixed_precision=args.mixed_precision,
+        )
+
+
+if __name__ == "__main__":
+    main()
+
