@@ -169,7 +169,11 @@ def build_lfw_dataloaders(batch_size: int) -> tuple[DataLoader, DataLoader, Data
     are 4D ``(N, 1, H, W)`` as required by the convolution layers.
     """
     lfw_people = fetch_lfw_people(min_faces_per_person=70, resize=0.4)
-    X = lfw_people.images.astype(np.float32) / 255.0
+    # ``lfw_people.images`` is already normalised to the [0, 1] range, so we only
+    # cast to float32. Dividing by 255 again here would shrink the inputs to
+    # ~[0, 0.004] and prevent the network from learning (it collapses to the
+    # majority class).
+    X = lfw_people.images.astype(np.float32)
     y = lfw_people.target.astype(np.int64)
     target_names = lfw_people.target_names
     _, height, width = X.shape
