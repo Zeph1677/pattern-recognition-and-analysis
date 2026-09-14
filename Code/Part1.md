@@ -13,7 +13,9 @@ implementation (with automatic GPU selection and CPU fallback) is in
 
 ---
 
-## Question 1: Effect of increasing the number of harmonics (20 or 50)
+## Section 1
+
+### Question 1: Effect of increasing the number of harmonics (20 or 50)
 
 A square wave contains only odd harmonics of the fundamental frequency. The Fourier series
 approximation is
@@ -44,7 +46,7 @@ converges to the function only in the mean-square sense, not uniformly.
 
 ---
 
-## Question 2: Comparing the DFT components with the harmonics used to build the wave
+### Question 2: Comparing the DFT components with the harmonics used to build the wave
 
 After building the square wave (using 50 harmonics) we apply the DFT and inspect the magnitude
 spectrum. The dominant peaks appear exactly at **odd multiples of the fundamental**: 1, 3, 5,
@@ -69,7 +71,9 @@ only the naive DFT directly demonstrates that the direct definition of the DFT i
 
 ---
 
-## Re-implementation using PyTorch (CPU and GPU)
+## Section 2
+
+### Re-implementation using PyTorch (CPU and GPU)
 
 The three functions are re-implemented with PyTorch tensor operations in
 [Code/Part1_torch.py](Code/Part1_torch.py):
@@ -103,7 +107,7 @@ GPU kernels are asynchronous, so the correctness of the timings relies on:
 
 ---
 
-## Observations and the order of the methods
+### Observations and the order of the methods
 
 Three methods are compared: the naive DFT (NumPy, and PyTorch on CPU/GPU), and the library FFT
 (`np.fft.fft`, `torch.fft.fft`). Typical ordering, fastest to slowest:
