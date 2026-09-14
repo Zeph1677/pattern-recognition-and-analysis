@@ -233,3 +233,56 @@ def run_lfw_cnn(epochs: int, batch_size: int, learning_rate: float, device: torc
     print("Test accuracy:", (y_pred == y_true).mean())
     print(classification_report(y_true, y_pred, target_names=target_names))
 
+
+def build_cifar10_dataloaders(batch_size: int) -> tuple[DataLoader, DataLoader, DataLoader]:
+    """Build CIFAR-10 loaders with standard augmentation on the training split."""
+    transform_train = transforms.Compose(
+        [
+            transforms.RandomCrop(32, padding=4),
+            transforms.RandomHorizontalFlip(),
+            transforms.ToTensor(),
+            transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)),
+        ]
+    )
+    transform_test = transforms.Compose(
+        [
+            transforms.ToTensor(),
+            transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)),
+        ]
+    )
+
+    train_dataset = datasets.CIFAR10(root="data", train=True, download=True, transform=transform_train)
+    test_dataset = datasets.CIFAR10(root="data", train=False, download=True, transform=transform_test)
+
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=True)
+    test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=2, pin_memory=True)
+    # The official CIFAR-10 test split is reused as the validation set.
+    val_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=2, pin_memory=True)
+    return train_loader, val_loader, test_loader
+
+
+def run_cifar10_resnet18(epochs: int, batch_size: int, learning_rate: float, device: torch.device, mixed_precision: bool) -> None:
+    """Train ResNet-18 on CIFAR-10 for the DAWNBench challenge (Part 3.2)."""
+    train_loader, val_loader, test_loader = build_cifar10_dataloaders(batch_size)
+    model = ResNet18CIFAR(num_classes=10).to(device)
+    criterion = nn.CrossEntropyLoss()
+    # SGD + momentum + weight decay is the standard CIFAR-10 recipe; cosine
+    # annealing decays the learning rate towards zero over training.
+    optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate, momentum=0.9, weight_decay=5e-4)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, epochs))
+    scaler = torch.cuda.amp.GradScaler(enabled=(mixed_precision and device.type == "cuda"))
+
+    print("\n=== Part 3.2 - CIFAR-10 ResNet-18 ===")
+    for epoch in range(1, epochs + 1):
+        train_loss, train_acc = train_one_epoch(model, train_loader, optimizer, criterion, device, scaler=scaler)
+        val_loss, val_acc = evaluate(model, val_loader, criterion, device)
+        scheduler.step()
+        print(
+            f"Epoch {epoch:02d} | train_loss={train_loss:.4f} | train_acc={train_acc:.4f} | "
+            f"val_loss={val_loss:.4f} | val_acc={val_acc:.4f}"
+        )
+
+    test_loss, test_acc = evaluate(model, test_loader, criterion, device)
+    print(f"Test loss: {test_loss:.4f}")
+    print(f"Test accuracy: {test_acc:.4f}")
+
