@@ -39,22 +39,32 @@ The second task is a fast CIFAR-10 classifier based on ResNet-18. The requiremen
 - Single-epoch training and inference must run on the cluster during demonstration.
 - Mixed precision should be used if the goal is around 94% accuracy in very short training time.
 
-### Recommended Training Strategy
+### Appendix-B-based implementation
 
-To meet the target, the model should include:
+[`Part3_2.py`](Part3_2.py) is a self-contained PyTorch port of the JAX vision implementation linked in Appendix B. It does not import `torchvision.models.resnet18` or use pretrained weights. The network is a CIFAR-10 ResNet-18: a $3\times3$, stride-1 stem with no max-pooling; four stages of two residual BasicBlocks; channel widths 64, 128, 256 and 512; global average pooling; and a 10-logit classifier. A BasicBlock contains two $3\times3$ convolutions, Batch Normalisation, ReLU, and a projection shortcut when its shape changes.
 
-- ResNet-18-style residual blocks.
-- Standard CIFAR-10 preprocessing and augmentation.
-- Learning-rate scheduling.
-- Mixed-precision training on supported hardware.
+The input preparation ports the hint exactly: CIFAR-10 normalisation with means $(0.49139968, 0.48215841, 0.44653091)$ and standard deviations $(0.24703223, 0.24348513, 0.26158784)$, random horizontal flip, and a 32-pixel random crop from a 4-pixel reflection-padded image. The standard run uses the Appendix-B values: 35 epochs, batch size 128, SGD with momentum 0.9, weight decay $5\times10^{-4}$, and a linear One-Cycle learning rate of $0.005\rightarrow0.1\rightarrow0.0005$. The 15-epoch warm-up is proportional when a different epoch count is supplied.
 
-### Expected Outcome
+Source used: the Appendix B link to [Shakes' jax-vision CIFAR ResNet example](https://github.com/shakes76/jax-vision/blob/main/test_resnet_cifar.py), especially its data pipeline, training constants and linear One-Cycle schedule. The network code in this repository is independently written in PyTorch to satisfy the requirement not to rely on a pre-built model.
 
-The purpose of this task is not just accuracy, but a balance between speed and quality. A well-configured ResNet-18 should train much faster than a large custom model while still reaching strong accuracy on CIFAR-10.
+Mixed precision is intentionally an execution option rather than a change to the architecture: `--mixed-precision` activates PyTorch AMP on CUDA. CUDA runs also use cuDNN benchmark mode, TF32 where supported, pinned memory, and non-blocking host-to-device copies. These settings make the same implementation suitable for the A100-based Rangpur demonstration.
 
-## Status in This Repository
+### Commands for the Rangpur demonstration
 
-The repository currently contains scripts for Part 1 and Part 2 only. Part 3 is documented here as the required design and implementation target, but no standalone training script is present yet in the current workspace.
+Run the following from the repository root after loading the course CUDA/PyTorch environment. The default dataset location is the repository `data` directory; use `--data-dir` when the dataset is elsewhere on the cluster.
+
+```bash
+# Appendix-B baseline, with AMP on an A100.
+python "Code/Part 3/Part3_2.py" --mixed-precision --num-workers 8
+
+# Required live demonstration: one complete training epoch, then inference on all 10,000 test images.
+python "Code/Part 3/Part3_2.py" --mode rangpur-demo --mixed-precision --num-workers 8
+
+# Reload the saved full-training checkpoint and run only full-test inference.
+python "Code/Part 3/Part3_2.py" --mode evaluate --mixed-precision --num-workers 8
+```
+
+The full run prints training metrics and timing per epoch, then evaluates the official held-out 10,000-image test set once, records total training/inference time, and saves the checkpoint. `rangpur-demo` performs exactly one complete training epoch followed by inference over all 10,000 test images; it deliberately does not save that partially trained model. Do not claim the 90% or 94% target before recording the exact output from the cluster run used in the demonstration.
 
 ## Conclusion
 
