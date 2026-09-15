@@ -261,6 +261,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     parser.add_argument("--save-model", type=Path, default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_appendix_b.pt")
     parser.add_argument("--checkpoint", type=Path, default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_appendix_b.pt")
+    parser.add_argument("--validation-size", type=int, default=5_000,
+                        help="Examples held out from the CIFAR-10 training split for model selection.")
+    parser.add_argument("--validate-every", type=int, default=5,
+                        help="Run validation and update the best checkpoint every N epochs.")
+    parser.add_argument("--save-best-model", type=Path,
+                        default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_best.pt")
+    parser.add_argument("--save-last-model", type=Path,
+                        default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_last.pt")
+    parser.add_argument("--metrics-file", type=Path,
+                        default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_metrics.jsonl")
+    parser.add_argument("--resume", type=Path, default=None,
+                        help="Resume a full training state saved by --save-last-model.")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--mixed-precision", action="store_true", help="Use CUDA AMP when CUDA is available.")
     parser.add_argument("--download", action="store_true", help="Download CIFAR-10 if it is absent from --data-dir.")
