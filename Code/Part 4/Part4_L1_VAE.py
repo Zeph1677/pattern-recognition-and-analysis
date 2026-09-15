@@ -145,30 +145,52 @@ def vae_loss(reconstruction: torch.Tensor, target: torch.Tensor, mu: torch.Tenso
 
 
 @torch.no_grad()
-def evaluate(model: VAE, loader: DataLoader, device: torch.device, beta: float) -> float:
+def evaluate(
+    model: VAE,
+    loader: DataLoader,
+    device: torch.device,
+    beta: float,
+    mixed_precision: bool = False,
+) -> float:
     model.eval()
     running = 0.0
     count = 0
+    use_amp = mixed_precision and device.type == "cuda"
     for images in loader:
         images = images.to(device)
-        reconstruction, mu, logvar = model(images)
-        loss = vae_loss(reconstruction, images, mu, logvar, beta)
+        with torch.amp.autocast(device_type=device.type, enabled=use_amp):
+            reconstruction, mu, logvar = model(images)
+            loss = vae_loss(reconstruction, images, mu, logvar, beta)
         running += loss.item() * images.size(0)
         count += images.size(0)
     return running / max(1, count)
 
 
-def train_one_epoch(model: VAE, loader: DataLoader, optimizer: torch.optim.Optimizer, device: torch.device, beta: float) -> float:
+def train_one_epoch(
+    model: VAE,
+    loader: DataLoader,
+    optimizer: torch.optim.Optimizer,
+    device: torch.device,
+    beta: float,
+    scaler: torch.amp.GradScaler | None = None,
+) -> float:
     model.train()
     running = 0.0
     count = 0
+    use_amp = scaler is not None and device.type == "cuda"
     for images in loader:
         images = images.to(device)
         optimizer.zero_grad(set_to_none=True)
-        reconstruction, mu, logvar = model(images)
-        loss = vae_loss(reconstruction, images, mu, logvar, beta)
-        loss.backward()
-        optimizer.step()
+        with torch.amp.autocast(device_type=device.type, enabled=use_amp):
+            reconstruction, mu, logvar = model(images)
+            loss = vae_loss(reconstruction, images, mu, logvar, beta)
+        if use_amp:
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            loss.backward()
+            optimizer.step()
         running += loss.item() * images.size(0)
         count += images.size(0)
     return running / max(1, count)
@@ -233,6 +255,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--beta", type=float, default=1.0)
+    parser.add_argument("--num-workers", type=int, default=2)
+    parser.add_argument("--mixed-precision", action="store_true")
     parser.add_argument("--max-samples", type=int, default=512)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "Temp" / "part4_vae")
     return parser.parse_args()
@@ -246,9 +270,10 @@ def main() -> None:
     print("Using device:", device)
     print("Data root:", data_root)
 
-    train_loader, val_loader, test_loader = build_dataloaders(data_root, args.batch_size, 2, args.max_samples)
+    train_loader, val_loader, test_loader = build_dataloaders(data_root, args.batch_size, args.num_workers, args.max_samples)
     model = VAE(args.latent_dim).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
+    scaler = torch.amp.GradScaler("cuda", enabled=(args.mixed_precision and device.type == "cuda"))
 
     best_val_loss = float("inf")
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -256,8 +281,8 @@ def main() -> None:
     history: list[tuple[int, float, float]] = []
 
     for epoch in range(1, args.epochs + 1):
-        train_loss = train_one_epoch(model, train_loader, optimizer, device, args.beta)
-        val_loss = evaluate(model, val_loader, device, args.beta)
+        train_loss = train_one_epoch(model, train_loader, optimizer, device, args.beta, scaler=scaler)
+        val_loss = evaluate(model, val_loader, device, args.beta, mixed_precision=args.mixed_precision)
         history.append((epoch, train_loss, val_loss))
         print(f"Epoch {epoch:02d} | train_loss={train_loss:.4f} | val_loss={val_loss:.4f}")
         if val_loss < best_val_loss:
@@ -267,7 +292,7 @@ def main() -> None:
     if checkpoint.exists():
         model.load_state_dict(torch.load(checkpoint, map_location=device))
 
-    test_loss = evaluate(model, test_loader, device, args.beta)
+    test_loss = evaluate(model, test_loader, device, args.beta, mixed_precision=args.mixed_precision)
     print(f"Test loss: {test_loss:.4f}")
     np.savetxt(args.output_dir / "loss_history.csv", np.asarray(history), delimiter=",", header="epoch,train_loss,val_loss", comments="")
     visualize_reconstructions(model, test_loader, device, args.output_dir / "reconstructions.png")
