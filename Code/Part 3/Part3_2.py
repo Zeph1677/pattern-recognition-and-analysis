@@ -7,6 +7,7 @@ network is implemented below rather than imported from torchvision.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import random
 import time
@@ -190,19 +191,33 @@ def evaluate(model: nn.Module, loader: DataLoader, criterion: nn.Module, device:
     return total_loss / total_examples, total_correct / total_examples
 
 
-def save_checkpoint(path: Path, model: nn.Module, args: argparse.Namespace, test_accuracy: float) -> None:
+def save_training_state(
+    path: Path, model: nn.Module, optimizer: torch.optim.Optimizer, epoch: int, global_step: int,
+    best_validation_accuracy: float, args: argparse.Namespace,
+) -> None:
+    """Persist all state required to resume an interrupted training allocation."""
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
             "model_state_dict": model.state_dict(),
+            "optimizer_state_dict": optimizer.state_dict(),
             "architecture": "ResNet18CIFAR implemented in Part3_2.py",
-            "test_accuracy": test_accuracy,
+            "epoch": epoch,
+            "global_step": global_step,
+            "best_validation_accuracy": best_validation_accuracy,
             "epochs": args.epochs,
             "batch_size": args.batch_size,
             "max_learning_rate": args.learning_rate,
         },
         path,
     )
+
+
+def append_metrics(path: Path, metrics: dict[str, float | int | str | None]) -> None:
+    """Append one machine-readable record without losing earlier epoch results."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(metrics, sort_keys=True) + "\n")
 
 
 def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only: bool = False) -> None:

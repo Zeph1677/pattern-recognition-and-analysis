@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
+import torch
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "Code" / "Part 3" / "Part3_2.py"
 MODULE_SPEC = importlib.util.spec_from_file_location("part3_2", MODULE_PATH)
@@ -45,3 +47,24 @@ def test_validation_indices_are_reproducible_disjoint_and_complete() -> None:
     assert validation_indices == repeated_validation
     assert not set(train_indices).intersection(validation_indices)
     assert set(train_indices).union(validation_indices) == set(range(50_000))
+
+
+def test_training_state_and_metrics_are_written_for_resumption(tmp_path: Path) -> None:
+    """An interrupted cluster run retains both its state and its measured epoch data."""
+    model = torch.nn.Linear(2, 2)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+    state_path = tmp_path / "last.pt"
+    metrics_path = tmp_path / "metrics.jsonl"
+
+    part3_2.save_training_state(
+        state_path, model, optimizer, epoch=3, global_step=123, best_validation_accuracy=0.91,
+        args=part3_2.parse_args([]),
+    )
+    part3_2.append_metrics(metrics_path, {"epoch": 3, "validation_accuracy": 0.91})
+
+    saved = torch.load(state_path, map_location="cpu", weights_only=False)
+    assert saved["epoch"] == 3
+    assert saved["global_step"] == 123
+    assert saved["best_validation_accuracy"] == 0.91
+    assert "optimizer_state_dict" in saved
+    assert json.loads(metrics_path.read_text(encoding="utf-8")) == {"epoch": 3, "validation_accuracy": 0.91}
