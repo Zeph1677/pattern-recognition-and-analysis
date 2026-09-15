@@ -36,6 +36,30 @@ def test_training_cli_exposes_validation_checkpoint_and_metrics_controls(tmp_pat
     assert args.resume == tmp_path / "last.pt"
 
 
+def test_training_io_cadence_is_configurable_and_keeps_final_epoch() -> None:
+    """Fast runs avoid an unnecessary full checkpoint write after every epoch."""
+    args = part3_2.parse_args(["--checkpoint-every", "5", "--metrics-every", "5"])
+
+    assert args.checkpoint_every == 5
+    assert args.metrics_every == 5
+    assert part3_2.should_persist_epoch(epoch=1, total_epochs=100, every=5) is False
+    assert part3_2.should_persist_epoch(epoch=5, total_epochs=100, every=5) is True
+    assert part3_2.should_persist_epoch(epoch=100, total_epochs=100, every=5) is True
+
+
+def test_fast_a100_options_keep_artifacts_beneath_requested_output_directory(tmp_path: Path) -> None:
+    """A full Rangpur run can opt into throughput settings without writing above its project directory."""
+    output_dir = tmp_path / "checkpoints"
+    args = part3_2.parse_args(
+        ["--output-dir", str(output_dir), "--channels-last", "--compile-model"]
+    )
+
+    assert args.channels_last is True
+    assert args.compile_model is True
+    assert args.save_model == output_dir / "cifar10_resnet18_final.pt"
+    assert args.checkpoint == output_dir / "cifar10_resnet18_best.pt"
+
+
 def test_validation_indices_are_reproducible_disjoint_and_complete() -> None:
     """The held-out validation split is deterministic and never touches test data."""
     train_indices, validation_indices = part3_2.make_train_validation_indices(50_000, 5_000, seed=42)

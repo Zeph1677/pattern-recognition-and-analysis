@@ -10,7 +10,6 @@ import argparse
 import json
 import os
 import random
-import subprocess
 import time
 from pathlib import Path
 
@@ -49,6 +48,36 @@ def configure_cuda(device: torch.device) -> None:
         torch.backends.cudnn.benchmark = True
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
+
+
+def unwrap_model(model: nn.Module) -> nn.Module:
+    """Return the original module when torch.compile wraps it."""
+    return getattr(model, "_orig_mod", model)
+
+
+def configure_model_for_device(model: nn.Module, device: torch.device, channels_last: bool, compile_model: bool) -> nn.Module:
+    """Apply explicit A100 throughput options without changing the ResNet-18 architecture."""
+    model = model.to(device)
+    if channels_last:
+        if device.type != "cuda":
+            raise ValueError("--channels-last requires a CUDA device")
+        model = model.to(memory_format=torch.channels_last)
+    if compile_model:
+        if device.type != "cuda" or not hasattr(torch, "compile"):
+            raise RuntimeError("--compile-model requires CUDA PyTorch with torch.compile")
+        model = torch.compile(model, mode="reduce-overhead")
+    return model
+
+
+def move_batch(
+    inputs: torch.Tensor, labels: torch.Tensor, device: torch.device, channels_last: bool,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Move a batch with the requested CUDA memory layout."""
+    if channels_last:
+        inputs = inputs.to(device, non_blocking=True, memory_format=torch.channels_last)
+    else:
+        inputs = inputs.to(device, non_blocking=True)
+    return inputs, labels.to(device, non_blocking=True)
 
 
 def make_train_validation_indices(dataset_size: int, validation_size: int, seed: int) -> tuple[list[int], list[int]]:
@@ -164,14 +193,14 @@ def appendix_one_cycle(step: int, total_steps: int, max_lr: float, warmup_steps:
 def train_epoch(
     model: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, criterion: nn.Module,
     device: torch.device, scaler: torch.amp.GradScaler, global_step: int, total_steps: int,
-    warmup_steps: int, max_lr: float,
+    warmup_steps: int, max_lr: float, channels_last: bool,
 ) -> tuple[float, float, int]:
     model.train()
     total_loss = total_correct = total_examples = 0
     for inputs, labels in loader:
         for group in optimizer.param_groups:
             group["lr"] = appendix_one_cycle(global_step, total_steps, max_lr, warmup_steps)
-        inputs, labels = inputs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+        inputs, labels = move_batch(inputs, labels, device, channels_last)
         optimizer.zero_grad(set_to_none=True)
         with torch.amp.autocast(device_type=device.type, enabled=scaler.is_enabled()):
             logits = model(inputs)
@@ -187,11 +216,13 @@ def train_epoch(
 
 
 @torch.inference_mode()
-def evaluate(model: nn.Module, loader: DataLoader, criterion: nn.Module, device: torch.device) -> tuple[float, float]:
+def evaluate(
+    model: nn.Module, loader: DataLoader, criterion: nn.Module, device: torch.device, channels_last: bool = False,
+) -> tuple[float, float]:
     model.eval()
     total_loss = total_correct = total_examples = 0
     for inputs, labels in loader:
-        inputs, labels = inputs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+        inputs, labels = move_batch(inputs, labels, device, channels_last)
         logits = model(inputs)
         total_loss += criterion(logits, labels).item() * labels.size(0)
         total_correct += (logits.argmax(dim=1) == labels).sum().item()
@@ -207,7 +238,7 @@ def save_training_state(
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
-            "model_state_dict": model.state_dict(),
+            "model_state_dict": unwrap_model(model).state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
             "scaler_state_dict": scaler.state_dict(),
             "architecture": "ResNet18CIFAR implemented in Part3_2.py",
@@ -222,6 +253,13 @@ def save_training_state(
     )
 
 
+def load_model_weights(model: nn.Module, path: Path, device: torch.device) -> dict[str, object]:
+    """Load weights selected by validation without restoring training-only state."""
+    checkpoint = torch.load(path, map_location=device, weights_only=False)
+    unwrap_model(model).load_state_dict(checkpoint["model_state_dict"])
+    return checkpoint
+
+
 def append_metrics(path: Path, metrics: dict[str, float | int | str | None]) -> None:
     """Append one machine-readable record without losing earlier epoch results."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -229,18 +267,9 @@ def append_metrics(path: Path, metrics: dict[str, float | int | str | None]) -> 
         handle.write(json.dumps(metrics, sort_keys=True) + "\n")
 
 
-def gpu_utilisation() -> str | None:
-    """Return A100 utilisation when nvidia-smi is available, without making it a dependency."""
-    if not torch.cuda.is_available():
-        return None
-    try:
-        result = subprocess.run(
-            ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits"],
-            check=True, capture_output=True, text=True, timeout=5,
-        )
-    except (FileNotFoundError, subprocess.SubprocessError):
-        return None
-    return result.stdout.strip().splitlines()[0] if result.stdout.strip() else None
+def should_persist_epoch(epoch: int, total_epochs: int, every: int) -> bool:
+    """Keep an interruption-recovery point at a bounded epoch cadence and at completion."""
+    return epoch % every == 0 or epoch == total_epochs
 
 
 def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only: bool = False) -> None:
@@ -248,7 +277,7 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
         args.data_dir, args.batch_size, args.num_workers, args.download, args.validation_size, args.seed,
     )
     epochs = 1 if one_epoch_only else args.epochs
-    model = ResNet18CIFAR().to(device)
+    model = configure_model_for_device(ResNet18CIFAR(), device, args.channels_last, args.compile_model)
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate / 20.0, momentum=0.9,
                                 weight_decay=APPENDIX_WEIGHT_DECAY)
@@ -262,7 +291,7 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
         if not args.resume.is_file():
             raise FileNotFoundError(f"Resume checkpoint not found: {args.resume}")
         resume_state = torch.load(args.resume, map_location=device, weights_only=False)
-        model.load_state_dict(resume_state["model_state_dict"])
+        unwrap_model(model).load_state_dict(resume_state["model_state_dict"])
         optimizer.load_state_dict(resume_state["optimizer_state_dict"])
         scaler.load_state_dict(resume_state.get("scaler_state_dict", {}))
         start_epoch = int(resume_state["epoch"]) + 1
@@ -271,7 +300,8 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
         print(f"Resuming after epoch {start_epoch - 1} from: {args.resume}")
 
     print("\n=== COMP3710 Part 3.2: Appendix-B ResNet-18 ===")
-    print(f"Device: {device} | AMP: {scaler.is_enabled()} | Parameters: {sum(p.numel() for p in model.parameters()):,}")
+    print(f"Device: {device} | AMP: {scaler.is_enabled()} | channels-last: {args.channels_last} | "
+          f"compiled: {args.compile_model} | Parameters: {sum(p.numel() for p in model.parameters()):,}")
     print(f"Train/validation/test examples: {len(train_loader.dataset):,}/{len(validation_loader.dataset):,}/{len(test_loader.dataset):,}")
     print(f"Schedule: {epochs} epoch(s), LR {args.learning_rate / 20:.5f} -> {args.learning_rate:.5f} -> "
           f"{args.learning_rate / APPENDIX_FINAL_DIV_FACTOR:.5f}")
@@ -281,47 +311,57 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
         epoch_start = time.perf_counter()
         train_loss, train_accuracy, global_step = train_epoch(
             model, train_loader, optimizer, criterion, device, scaler, global_step,
-            total_steps, warmup_steps, args.learning_rate,
+            total_steps, warmup_steps, args.learning_rate, args.channels_last,
         )
         epoch_seconds = time.perf_counter() - epoch_start
         validation_accuracy: float | None = None
         validation_loss: float | None = None
         if epoch % args.validate_every == 0 or epoch == epochs:
-            validation_loss, validation_accuracy = evaluate(model, validation_loader, criterion, device)
+            validation_loss, validation_accuracy = evaluate(
+                model, validation_loader, criterion, device, args.channels_last,
+            )
             if validation_accuracy > best_validation_accuracy:
                 best_validation_accuracy = validation_accuracy
                 save_training_state(
                     args.save_best_model, model, optimizer, scaler, epoch, global_step, best_validation_accuracy, args,
                 )
-        save_training_state(args.save_last_model, model, optimizer, scaler, epoch, global_step, best_validation_accuracy, args)
-        append_metrics(
-            args.metrics_file,
-            {
-                "epoch": epoch, "train_loss": train_loss, "train_accuracy": train_accuracy,
-                "validation_loss": validation_loss, "validation_accuracy": validation_accuracy,
-                "epoch_seconds": epoch_seconds, "learning_rate": optimizer.param_groups[0]["lr"],
-                "gpu_utilisation_percent_memory_mb": gpu_utilisation(),
-            },
-        )
+        if should_persist_epoch(epoch, epochs, args.checkpoint_every):
+            save_training_state(
+                args.save_last_model, model, optimizer, scaler, epoch, global_step, best_validation_accuracy, args,
+            )
+        if should_persist_epoch(epoch, epochs, args.metrics_every):
+            append_metrics(
+                args.metrics_file,
+                {
+                    "epoch": epoch, "train_loss": train_loss, "train_accuracy": train_accuracy,
+                    "validation_loss": validation_loss, "validation_accuracy": validation_accuracy,
+                    "epoch_seconds": epoch_seconds, "learning_rate": optimizer.param_groups[0]["lr"],
+                },
+            )
         validation_text = "not run" if validation_accuracy is None else f"{validation_accuracy:.4f}"
         print(f"Epoch {epoch:02d}/{epochs:02d} | train loss {train_loss:.4f} | train acc {train_accuracy:.4f} | "
               f"validation acc {validation_text} | lr {optimizer.param_groups[0]['lr']:.6f} | {epoch_seconds:.1f}s")
 
     train_seconds = time.perf_counter() - start
+    if not one_epoch_only:
+        save_training_state(args.save_model, model, optimizer, scaler, epochs, global_step, best_validation_accuracy, args)
+        print(f"Final-epoch checkpoint saved to: {args.save_model}")
+    if not args.save_best_model.is_file():
+        raise FileNotFoundError(f"Best validation checkpoint was not created: {args.save_best_model}")
+    best_checkpoint = load_model_weights(model, args.save_best_model, device)
+    print(f"Evaluating validation-selected checkpoint from epoch {best_checkpoint['epoch']}: {args.save_best_model}")
     inference_start = time.perf_counter()
-    test_loss, test_accuracy = evaluate(model, test_loader, criterion, device)
+    test_loss, test_accuracy = evaluate(model, test_loader, criterion, device, args.channels_last)
     inference_seconds = time.perf_counter() - inference_start
     print(f"Held-out test loss: {test_loss:.4f}")
     print(f"Held-out test accuracy: {test_accuracy:.4f} ({test_accuracy * 100:.2f}%)")
     print(f"Training time: {train_seconds:.1f}s | Full-test inference time: {inference_seconds:.1f}s")
     if not one_epoch_only:
-        save_training_state(args.save_model, model, optimizer, scaler, epochs, global_step, best_validation_accuracy, args)
         append_metrics(
             args.metrics_file,
             {"event": "final_test", "test_loss": test_loss, "test_accuracy": test_accuracy,
              "training_seconds": train_seconds, "inference_seconds": inference_seconds},
         )
-        print(f"Final checkpoint saved to: {args.save_model}")
 
 
 def run_evaluation(args: argparse.Namespace, device: torch.device) -> None:
@@ -330,11 +370,10 @@ def run_evaluation(args: argparse.Namespace, device: torch.device) -> None:
     _, _, test_loader = build_loaders(
         args.data_dir, args.batch_size, args.num_workers, args.download, args.validation_size, args.seed,
     )
-    checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
-    model = ResNet18CIFAR().to(device)
-    model.load_state_dict(checkpoint["model_state_dict"])
+    model = configure_model_for_device(ResNet18CIFAR(), device, args.channels_last, args.compile_model)
+    load_model_weights(model, args.checkpoint, device)
     start = time.perf_counter()
-    loss, accuracy = evaluate(model, test_loader, nn.CrossEntropyLoss(), device)
+    loss, accuracy = evaluate(model, test_loader, nn.CrossEntropyLoss(), device, args.channels_last)
     print("\n=== Checkpoint inference ===")
     print(f"Held-out test loss: {loss:.4f}")
     print(f"Held-out test accuracy: {accuracy:.4f} ({accuracy * 100:.2f}%)")
@@ -349,32 +388,50 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--learning-rate", type=float, default=APPENDIX_MAX_LR)
     parser.add_argument("--num-workers", type=int, default=min(8, os.cpu_count() or 1))
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
-    parser.add_argument("--save-model", type=Path, default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_appendix_b.pt")
-    parser.add_argument("--checkpoint", type=Path, default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_appendix_b.pt")
+    parser.add_argument("--output-dir", type=Path, default=Path.cwd() / "checkpoints",
+                        help="Directory for checkpoints and metrics. Defaults to ./checkpoints.")
+    parser.add_argument("--save-model", type=Path, default=None,
+                        help="Final checkpoint; defaults beneath --output-dir.")
+    parser.add_argument("--checkpoint", type=Path, default=None,
+                        help="Checkpoint evaluated by --mode evaluate; defaults to the best checkpoint.")
     parser.add_argument("--validation-size", type=int, default=5_000,
                         help="Examples held out from the CIFAR-10 training split for model selection.")
     parser.add_argument("--validate-every", type=int, default=5,
                         help="Run validation and update the best checkpoint every N epochs.")
-    parser.add_argument("--save-best-model", type=Path,
-                        default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_best.pt")
-    parser.add_argument("--save-last-model", type=Path,
-                        default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_last.pt")
-    parser.add_argument("--metrics-file", type=Path,
-                        default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_metrics.jsonl")
+    parser.add_argument("--checkpoint-every", type=int, default=5,
+                        help="Save resumable training state every N epochs and at completion.")
+    parser.add_argument("--metrics-every", type=int, default=5,
+                        help="Append epoch metrics every N epochs and at completion.")
+    parser.add_argument("--save-best-model", type=Path, default=None)
+    parser.add_argument("--save-last-model", type=Path, default=None)
+    parser.add_argument("--metrics-file", type=Path, default=None)
     parser.add_argument("--resume", type=Path, default=None,
                         help="Resume a full training state saved by --save-last-model.")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--mixed-precision", action="store_true", help="Use CUDA AMP when CUDA is available.")
+    parser.add_argument("--channels-last", action="store_true", help="Use CUDA channels-last memory format.")
+    parser.add_argument("--compile-model", action="store_true", help="Compile the CUDA model with torch.compile.")
     parser.add_argument("--download", action="store_true", help="Download CIFAR-10 if it is absent from --data-dir.")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.save_model is None:
+        args.save_model = args.output_dir / "cifar10_resnet18_final.pt"
+    if args.save_best_model is None:
+        args.save_best_model = args.output_dir / "cifar10_resnet18_best.pt"
+    if args.save_last_model is None:
+        args.save_last_model = args.output_dir / "cifar10_resnet18_last.pt"
+    if args.metrics_file is None:
+        args.metrics_file = args.output_dir / "cifar10_resnet18_metrics.jsonl"
+    if args.checkpoint is None:
+        args.checkpoint = args.save_best_model
+    return args
 
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     if args.epochs < 1 or args.batch_size < 1 or args.learning_rate <= 0:
         raise ValueError("epochs, batch size and learning rate must be positive")
-    if args.validation_size < 1 or args.validate_every < 1:
-        raise ValueError("validation size and validation frequency must be positive")
+    if min(args.validation_size, args.validate_every, args.checkpoint_every, args.metrics_every) < 1:
+        raise ValueError("validation size and epoch cadences must be positive")
     if os.name == "nt" and args.num_workers > 0:
         print("Windows detected: using num_workers=0 for stable DataLoader execution.")
         args.num_workers = 0
