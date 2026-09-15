@@ -7,6 +7,11 @@ import os
 import time
 import warnings
 
+# Avoid OpenBLAS/MKL oversubscription in DataLoader workers on Windows.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import numpy as np
 import torch
 import torch.nn as nn
@@ -20,6 +25,9 @@ DEFAULT_SEED = 42
 def set_seed(seed: int = DEFAULT_SEED) -> None:
     np.random.seed(seed)
     torch.manual_seed(seed)
+    torch.set_num_threads(1)
+    if hasattr(torch, "set_num_interop_threads"):
+        torch.set_num_interop_threads(1)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
@@ -349,6 +357,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     set_seed()
     args = parse_args(argv)
+    if os.name == "nt" and args.num_workers > 0:
+        print("[Warning] Windows detected: forcing --num-workers=0 to avoid DataLoader worker crashes.")
+        args.num_workers = 0
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     configure_torch_runtime(device)
     print("Using device:", device)

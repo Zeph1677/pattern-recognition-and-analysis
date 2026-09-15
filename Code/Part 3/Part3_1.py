@@ -3,6 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import os
+
+# Avoid OpenBLAS/MKL oversubscription in DataLoader workers on Windows.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import numpy as np
 import torch
@@ -19,6 +25,9 @@ DEFAULT_SEED = 42
 def set_seed(seed: int = DEFAULT_SEED) -> None:
     np.random.seed(seed)
     torch.manual_seed(seed)
+    torch.set_num_threads(1)
+    if hasattr(torch, "set_num_interop_threads"):
+        torch.set_num_interop_threads(1)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
@@ -221,7 +230,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=15)
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
-    parser.add_argument("--num-workers", type=int, default=4)
+    parser.add_argument(
+        "--num-workers",
+        type=int,
+        default=0,
+        help="DataLoader workers. Use 0 on Windows to avoid worker crash due to OpenBLAS memory contention.",
+    )
     if argv is None:
         args, _ = parser.parse_known_args()
         return args
@@ -231,6 +245,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     set_seed()
     args = parse_args(argv)
+    if os.name == "nt" and args.num_workers > 0:
+        print("[Warning] Windows detected: forcing --num-workers=0 to avoid DataLoader worker crashes.")
+        args.num_workers = 0
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     configure_torch_runtime(device)
     print("Using device:", device)
