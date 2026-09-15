@@ -3,6 +3,7 @@
 *.jpg
 
 Temp/
+.worktrees/
 keras_png_slices_data*
 
 __pycache__/

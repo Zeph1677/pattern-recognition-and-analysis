@@ -12,11 +12,12 @@ import numpy as np
 import torch
 import torch.nn as nn
 from PIL import Image
+from sklearn.decomposition import PCA
 from torch.utils.data import DataLoader, Dataset
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATA_ROOT = ROOT / "keras_png_slices_data"
+DEFAULT_DATA_ROOT = ROOT / "data" / "keras_png_slices_data"
 DEFAULT_SEED = 42
 
 
@@ -30,7 +31,8 @@ def set_seed(seed: int = DEFAULT_SEED) -> None:
 def resolve_data_root(explicit: str | None = None) -> Path:
     if explicit is not None:
         return Path(explicit)
-    return DEFAULT_DATA_ROOT
+    # Support both this repository's data/ layout and the cluster's direct layout.
+    return DEFAULT_DATA_ROOT if DEFAULT_DATA_ROOT.exists() else ROOT / "keras_png_slices_data"
 
 
 def select_device(preference: str = "auto") -> torch.device:
@@ -183,7 +185,7 @@ def build_dataloaders(root: Path, batch_size: int, num_workers: int, max_samples
 
 
 @torch.no_grad()
-def visualize_reconstructions(model: VAE, loader: DataLoader, device: torch.device, max_items: int = 6) -> None:
+def visualize_reconstructions(model: VAE, loader: DataLoader, device: torch.device, output_path: Path, max_items: int = 6) -> None:
     model.eval()
     images = next(iter(loader)).to(device)
     reconstruction, _, _ = model(images)
@@ -199,7 +201,27 @@ def visualize_reconstructions(model: VAE, loader: DataLoader, device: torch.devi
         for axis in axes[index]:
             axis.axis("off")
     plt.tight_layout()
-    plt.show()
+    fig.savefig(output_path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+
+
+@torch.no_grad()
+def visualize_manifold(model: VAE, loader: DataLoader, device: torch.device, output_path: Path) -> None:
+    """Project posterior means to two dimensions; each point is one test MRI slice."""
+    model.eval()
+    latent_vectors: list[np.ndarray] = []
+    for images in loader:
+        mu, _ = model.encoder(images.to(device))
+        latent_vectors.append(mu.cpu().numpy())
+    latent = np.concatenate(latent_vectors, axis=0)
+    coordinates = PCA(n_components=2, random_state=DEFAULT_SEED).fit_transform(latent)
+    fig, axis = plt.subplots(figsize=(7, 6))
+    scatter = axis.scatter(coordinates[:, 0], coordinates[:, 1], c=np.arange(len(coordinates)), cmap="viridis", s=18)
+    axis.set(title="VAE latent manifold (PCA of posterior means)", xlabel="Principal component 1", ylabel="Principal component 2")
+    fig.colorbar(scatter, ax=axis, label="Test-slice order")
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
 
 
 def parse_args() -> argparse.Namespace:
@@ -212,6 +234,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--beta", type=float, default=1.0)
     parser.add_argument("--max-samples", type=int, default=512)
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "Temp" / "part4_vae")
     return parser.parse_args()
 
 
@@ -228,12 +251,14 @@ def main() -> None:
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
 
     best_val_loss = float("inf")
-    checkpoint = ROOT / "Temp" / "vae_oasis_best.pt"
-    checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    checkpoint = args.output_dir / "vae_oasis_best.pt"
+    history: list[tuple[int, float, float]] = []
 
     for epoch in range(1, args.epochs + 1):
         train_loss = train_one_epoch(model, train_loader, optimizer, device, args.beta)
         val_loss = evaluate(model, val_loader, device, args.beta)
+        history.append((epoch, train_loss, val_loss))
         print(f"Epoch {epoch:02d} | train_loss={train_loss:.4f} | val_loss={val_loss:.4f}")
         if val_loss < best_val_loss:
             best_val_loss = val_loss
@@ -244,7 +269,10 @@ def main() -> None:
 
     test_loss = evaluate(model, test_loader, device, args.beta)
     print(f"Test loss: {test_loss:.4f}")
-    visualize_reconstructions(model, test_loader, device)
+    np.savetxt(args.output_dir / "loss_history.csv", np.asarray(history), delimiter=",", header="epoch,train_loss,val_loss", comments="")
+    visualize_reconstructions(model, test_loader, device, args.output_dir / "reconstructions.png")
+    visualize_manifold(model, test_loader, device, args.output_dir / "latent_manifold.png")
+    print(f"Saved checkpoint, loss history, reconstructions and manifold to: {args.output_dir}")
 
 
 if __name__ == "__main__":

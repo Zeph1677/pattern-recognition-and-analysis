@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader, Dataset
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA_ROOT = ROOT / "keras_png_slices_data"
+DATA_ROOT = ROOT / "data" / "keras_png_slices_data"
 TRAIN_IMAGE_DIR = DATA_ROOT / "keras_png_slices_train"
 DEFAULT_SEED = 42
 LATENT_DIM = 128
@@ -92,8 +92,8 @@ class Discriminator(nn.Module):
         return self.net(x)
 
 
-def build_dataloader(batch_size: int, max_samples: int | None) -> DataLoader:
-    dataset = OasisImageDataset(TRAIN_IMAGE_DIR, max_samples=max_samples)
+def build_dataloader(data_root: Path, batch_size: int, max_samples: int | None) -> DataLoader:
+    dataset = OasisImageDataset(data_root / "keras_png_slices_train", max_samples=max_samples)
     return DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=True)
 
 
@@ -134,10 +134,9 @@ def train_one_epoch(generator: Generator, discriminator: Discriminator, loader: 
 
 
 @torch.no_grad()
-def sample_images(generator: Generator, device: torch.device, output_path: Path, n: int = 9) -> None:
+def sample_images(generator: Generator, device: torch.device, output_path: Path, noise: torch.Tensor, n: int = 9) -> None:
     generator.eval()
-    z = torch.randn(n, LATENT_DIM, device=device)
-    images = generator(z).cpu().numpy()[:, 0]
+    images = generator(noise[:n].to(device)).cpu().numpy()[:, 0]
     side = int(np.sqrt(n))
     fig, axes = plt.subplots(side, side, figsize=(8, 8))
     index = 0
@@ -148,16 +147,30 @@ def sample_images(generator: Generator, device: torch.device, output_path: Path,
             index += 1
     plt.tight_layout()
     plt.savefig(output_path, dpi=150)
-    plt.show()
+    plt.close(fig)
+
+
+def plot_losses(history: list[tuple[int, float, float]], output_path: Path) -> None:
+    epochs, generator_losses, discriminator_losses = zip(*history)
+    fig, axis = plt.subplots(figsize=(8, 4.5))
+    axis.plot(epochs, generator_losses, label="Generator loss")
+    axis.plot(epochs, discriminator_losses, label="Discriminator loss")
+    axis.set(xlabel="Epoch", ylabel="BCE loss", title="GAN training losses")
+    axis.legend()
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="COMP3710 Lab Part 4 Task 3 - GAN")
+    parser.add_argument("--data-root", type=Path, default=DATA_ROOT if DATA_ROOT.exists() else ROOT / "keras_png_slices_data")
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--learning-rate", type=float, default=2e-4)
     parser.add_argument("--max-samples", type=int, default=512)
     parser.add_argument("--checkpoint-dir", type=Path, default=ROOT / "Temp" / "gan_oasis")
+    parser.add_argument("--sample-every", type=int, default=5, help="Save fixed-noise samples every N epochs")
     return parser.parse_args()
 
 
@@ -166,7 +179,7 @@ def main() -> None:
     args = parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("Using device:", device)
-    loader = build_dataloader(args.batch_size, args.max_samples)
+    loader = build_dataloader(args.data_root, args.batch_size, args.max_samples)
 
     generator = Generator().to(device)
     discriminator = Discriminator().to(device)
@@ -174,13 +187,21 @@ def main() -> None:
     opt_d = torch.optim.Adam(discriminator.parameters(), lr=args.learning_rate, betas=(0.5, 0.999))
 
     args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    fixed_noise = torch.randn(9, LATENT_DIM)
+    history: list[tuple[int, float, float]] = []
     for epoch in range(1, args.epochs + 1):
         g_loss, d_loss = train_one_epoch(generator, discriminator, loader, opt_g, opt_d, device)
+        history.append((epoch, g_loss, d_loss))
         print(f"Epoch {epoch:02d} | g_loss={g_loss:.4f} | d_loss={d_loss:.4f}")
+        if epoch % args.sample_every == 0 or epoch == args.epochs:
+            sample_images(generator, device, args.checkpoint_dir / f"samples_epoch_{epoch:03d}.png", fixed_noise)
 
     torch.save(generator.state_dict(), args.checkpoint_dir / "generator.pt")
     torch.save(discriminator.state_dict(), args.checkpoint_dir / "discriminator.pt")
-    sample_images(generator, device, args.checkpoint_dir / "samples.png")
+    np.savetxt(args.checkpoint_dir / "loss_history.csv", np.asarray(history), delimiter=",", header="epoch,generator_loss,discriminator_loss", comments="")
+    plot_losses(history, args.checkpoint_dir / "loss_curve.png")
+    sample_images(generator, device, args.checkpoint_dir / "samples.png", fixed_noise)
+    print(f"Saved checkpoints, fixed-noise samples and loss curve to: {args.checkpoint_dir}")
 
 
 if __name__ == "__main__":

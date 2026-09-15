@@ -1,38 +1,48 @@
-"""Part 3.2 standalone script: CIFAR-10 ResNet-18 and Rangpur demo mode."""
+"""COMP3710 Part 3.2: DAWNBench-style CIFAR-10 ResNet-18.
+
+This is a PyTorch port of the Appendix B jax-vision CIFAR ResNet hint. The
+network is implemented below rather than imported from torchvision.
+"""
 
 from __future__ import annotations
 
 import argparse
 import os
+import random
 import time
-import warnings
-
-# Avoid OpenBLAS/MKL oversubscription in DataLoader workers on Windows.
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
+from pathlib import Path
 
 import numpy as np
 import torch
-import torch.nn as nn
+from torch import nn
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
 
+# Appendix B (Shakes' jax-vision test_resnet_cifar.py) configuration.
+APPENDIX_EPOCHS = 35
+APPENDIX_BATCH_SIZE = 128
+APPENDIX_WEIGHT_DECAY = 5e-4
+APPENDIX_MAX_LR = 0.1
+APPENDIX_WARMUP_EPOCHS = 15
+APPENDIX_FINAL_DIV_FACTOR = 200.0
+CIFAR10_MEAN = (0.49139968, 0.48215841, 0.44653091)
+CIFAR10_STD = (0.24703223, 0.24348513, 0.26158784)
 DEFAULT_SEED = 42
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_DATA_DIR = REPOSITORY_ROOT / "data"
 
 
-def set_seed(seed: int = DEFAULT_SEED) -> None:
+def set_seed(seed: int) -> None:
+    random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-    torch.set_num_threads(1)
-    if hasattr(torch, "set_num_interop_threads"):
-        torch.set_num_interop_threads(1)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
 
-def configure_torch_runtime(device: torch.device) -> None:
+def configure_cuda(device: torch.device) -> None:
+    """Enable safe CUDA throughput options; they do not change model topology."""
     if device.type == "cuda":
         torch.backends.cudnn.benchmark = True
         torch.backends.cuda.matmul.allow_tf32 = True
@@ -40,49 +50,52 @@ def configure_torch_runtime(device: torch.device) -> None:
 
 
 class BasicBlock(nn.Module):
-    expansion = 1
+    """The two 3x3-convolution residual block used by ResNet-18."""
 
     def __init__(self, in_channels: int, out_channels: int, stride: int = 1) -> None:
         super().__init__()
-        self.conv1 = nn.Conv2d(in_channels, out_channels, kernel_size=3, stride=stride, padding=1, bias=False)
+        self.conv1 = nn.Conv2d(in_channels, out_channels, 3, stride=stride, padding=1, bias=False)
         self.bn1 = nn.BatchNorm2d(out_channels)
-        self.conv2 = nn.Conv2d(out_channels, out_channels, kernel_size=3, stride=1, padding=1, bias=False)
+        self.conv2 = nn.Conv2d(out_channels, out_channels, 3, padding=1, bias=False)
         self.bn2 = nn.BatchNorm2d(out_channels)
-        self.shortcut = nn.Sequential()
         if stride != 1 or in_channels != out_channels:
-            self.shortcut = nn.Sequential(
-                nn.Conv2d(in_channels, out_channels, kernel_size=1, stride=stride, bias=False),
+            self.shortcut: nn.Module = nn.Sequential(
+                nn.Conv2d(in_channels, out_channels, 1, stride=stride, bias=False),
                 nn.BatchNorm2d(out_channels),
             )
+        else:
+            self.shortcut = nn.Identity()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        out = torch.relu(self.bn1(self.conv1(x)))
-        out = self.bn2(self.conv2(out))
-        out = out + self.shortcut(x)
-        return torch.relu(out)
+        residual = self.shortcut(x)
+        x = torch.relu(self.bn1(self.conv1(x)))
+        x = self.bn2(self.conv2(x))
+        return torch.relu(x + residual)
 
 
 class ResNet18CIFAR(nn.Module):
-    def __init__(self, num_classes: int = 10) -> None:
+    """ResNet-18 adapted for 32x32 CIFAR-10 images, built from scratch."""
+
+    def __init__(self, num_classes: int = 10, base_channels: int = 64) -> None:
         super().__init__()
-        self.in_channels = 64
+        self.in_channels = base_channels
+        # Appendix B uses a 3x3, stride-1 CIFAR stem and no ImageNet max-pool.
         self.stem = nn.Sequential(
-            nn.Conv2d(3, 64, kernel_size=3, stride=1, padding=1, bias=False),
-            nn.BatchNorm2d(64),
+            nn.Conv2d(3, base_channels, 3, stride=1, padding=1, bias=False),
+            nn.BatchNorm2d(base_channels),
             nn.ReLU(inplace=True),
         )
-        self.layer1 = self._make_layer(64, 2, stride=1)
-        self.layer2 = self._make_layer(128, 2, stride=2)
-        self.layer3 = self._make_layer(256, 2, stride=2)
-        self.layer4 = self._make_layer(512, 2, stride=2)
+        self.layer1 = self._make_layer(base_channels, blocks=2, stride=1)
+        self.layer2 = self._make_layer(base_channels * 2, blocks=2, stride=2)
+        self.layer3 = self._make_layer(base_channels * 4, blocks=2, stride=2)
+        self.layer4 = self._make_layer(base_channels * 8, blocks=2, stride=2)
         self.pool = nn.AdaptiveAvgPool2d((1, 1))
-        self.fc = nn.Linear(512, num_classes)
+        self.classifier = nn.Linear(base_channels * 8, num_classes)
 
     def _make_layer(self, out_channels: int, blocks: int, stride: int) -> nn.Sequential:
-        layers = [BasicBlock(self.in_channels, out_channels, stride=stride)]
+        layers: list[nn.Module] = [BasicBlock(self.in_channels, out_channels, stride)]
         self.in_channels = out_channels
-        for _ in range(1, blocks):
-            layers.append(BasicBlock(self.in_channels, out_channels, stride=1))
+        layers.extend(BasicBlock(self.in_channels, out_channels) for _ in range(blocks - 1))
         return nn.Sequential(*layers)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -91,297 +104,183 @@ class ResNet18CIFAR(nn.Module):
         x = self.layer2(x)
         x = self.layer3(x)
         x = self.layer4(x)
-        x = self.pool(x)
-        x = torch.flatten(x, 1)
-        return self.fc(x)
+        return self.classifier(torch.flatten(self.pool(x), 1))
 
 
-def train_one_epoch(
-    model: nn.Module,
-    loader: DataLoader,
-    optimizer: torch.optim.Optimizer,
-    criterion: nn.Module,
-    device: torch.device,
-    scaler: torch.amp.GradScaler | None = None,
-    scheduler: torch.optim.lr_scheduler.LRScheduler | None = None,
-) -> tuple[float, float]:
+def build_loaders(data_dir: Path, batch_size: int, num_workers: int, download: bool) -> tuple[DataLoader, DataLoader]:
+    """Port the hint's normalise -> flip -> reflect-pad/crop input pipeline."""
+    train_transform = transforms.Compose(
+        [
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomCrop(32, padding=4, padding_mode="reflect"),
+            transforms.ToTensor(),
+            transforms.Normalize(CIFAR10_MEAN, CIFAR10_STD),
+        ]
+    )
+    test_transform = transforms.Compose([transforms.ToTensor(), transforms.Normalize(CIFAR10_MEAN, CIFAR10_STD)])
+    train_set = datasets.CIFAR10(str(data_dir), train=True, transform=train_transform, download=download)
+    test_set = datasets.CIFAR10(str(data_dir), train=False, transform=test_transform, download=download)
+    loader_options = {
+        "num_workers": num_workers,
+        "pin_memory": torch.cuda.is_available(),
+        "persistent_workers": num_workers > 0,
+    }
+    return (
+        DataLoader(train_set, batch_size=batch_size, shuffle=True, **loader_options),
+        DataLoader(test_set, batch_size=batch_size, shuffle=False, **loader_options),
+    )
+
+
+def appendix_one_cycle(step: int, total_steps: int, max_lr: float, warmup_steps: int) -> float:
+    """Linear One-Cycle schedule matching Appendix B's starting, peak and final rates."""
+    initial_lr = max_lr / 20.0
+    final_lr = max_lr / APPENDIX_FINAL_DIV_FACTOR
+    if step < warmup_steps:
+        return initial_lr + (max_lr - initial_lr) * (step / max(1, warmup_steps))
+    # The last optimiser update is step ``total_steps - 1`` and must reach
+    # the Appendix-B final rate, rather than stopping one increment early.
+    progress = min(1.0, (step - warmup_steps) / max(1, total_steps - warmup_steps - 1))
+    return max_lr + (final_lr - max_lr) * progress
+
+
+def train_epoch(
+    model: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, criterion: nn.Module,
+    device: torch.device, scaler: torch.amp.GradScaler, global_step: int, total_steps: int,
+    warmup_steps: int, max_lr: float,
+) -> tuple[float, float, int]:
     model.train()
-    running_loss = 0.0
-    total = 0
-    correct = 0
-    use_amp = scaler is not None and device.type == "cuda"
-
-    for inputs, targets in loader:
-        inputs = inputs.to(device, non_blocking=True)
-        targets = targets.to(device, non_blocking=True)
+    total_loss = total_correct = total_examples = 0
+    for inputs, labels in loader:
+        for group in optimizer.param_groups:
+            group["lr"] = appendix_one_cycle(global_step, total_steps, max_lr, warmup_steps)
+        inputs, labels = inputs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
         optimizer.zero_grad(set_to_none=True)
-
-        with torch.amp.autocast(device_type=device.type, enabled=use_amp):
-            outputs = model(inputs)
-            loss = criterion(outputs, targets)
-
-        if scaler is not None and use_amp:
-            scaler.scale(loss).backward()
-            scaler.step(optimizer)
-            scaler.update()
-        else:
-            loss.backward()
-            optimizer.step()
-
-        if scheduler is not None:
-            scheduler.step()
-
-        running_loss += loss.item() * inputs.size(0)
-        predictions = outputs.argmax(dim=1)
-        correct += (predictions == targets).sum().item()
-        total += targets.size(0)
-
-    return running_loss / total, correct / total
+        with torch.amp.autocast(device_type=device.type, enabled=scaler.is_enabled()):
+            logits = model(inputs)
+            loss = criterion(logits, labels)
+        scaler.scale(loss).backward()
+        scaler.step(optimizer)
+        scaler.update()
+        total_loss += loss.item() * labels.size(0)
+        total_correct += (logits.argmax(dim=1) == labels).sum().item()
+        total_examples += labels.size(0)
+        global_step += 1
+    return total_loss / total_examples, total_correct / total_examples, global_step
 
 
-@torch.no_grad()
+@torch.inference_mode()
 def evaluate(model: nn.Module, loader: DataLoader, criterion: nn.Module, device: torch.device) -> tuple[float, float]:
     model.eval()
-    running_loss = 0.0
-    total = 0
-    correct = 0
-    for inputs, targets in loader:
-        inputs = inputs.to(device, non_blocking=True)
-        targets = targets.to(device, non_blocking=True)
-        outputs = model(inputs)
-        loss = criterion(outputs, targets)
-        running_loss += loss.item() * inputs.size(0)
-        predictions = outputs.argmax(dim=1)
-        correct += (predictions == targets).sum().item()
-        total += targets.size(0)
-    return running_loss / total, correct / total
+    total_loss = total_correct = total_examples = 0
+    for inputs, labels in loader:
+        inputs, labels = inputs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+        logits = model(inputs)
+        total_loss += criterion(logits, labels).item() * labels.size(0)
+        total_correct += (logits.argmax(dim=1) == labels).sum().item()
+        total_examples += labels.size(0)
+    return total_loss / total_examples, total_correct / total_examples
 
 
-def build_cifar10_dataloaders(batch_size: int, num_workers: int) -> tuple[DataLoader, DataLoader, DataLoader]:
-    transform_train = transforms.Compose(
-        [
-            transforms.RandomCrop(32, padding=4),
-            transforms.RandomHorizontalFlip(),
-            transforms.AutoAugment(policy=transforms.AutoAugmentPolicy.CIFAR10),
-            transforms.ToTensor(),
-            transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)),
-            transforms.RandomErasing(p=0.25, scale=(0.02, 0.20), ratio=(0.3, 3.3), value="random"),
-        ]
-    )
-    transform_test = transforms.Compose(
-        [
-            transforms.ToTensor(),
-            transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)),
-        ]
+def save_checkpoint(path: Path, model: nn.Module, args: argparse.Namespace, test_accuracy: float) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "model_state_dict": model.state_dict(),
+            "architecture": "ResNet18CIFAR implemented in Part3_2.py",
+            "test_accuracy": test_accuracy,
+            "epochs": args.epochs,
+            "batch_size": args.batch_size,
+            "max_learning_rate": args.learning_rate,
+        },
+        path,
     )
 
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message=r"dtype\(\): align should be passed as Python or NumPy boolean",
-            category=Warning,
-        )
-        train_dataset = datasets.CIFAR10(root="data", train=True, download=True, transform=transform_train)
-        test_dataset = datasets.CIFAR10(root="data", train=False, download=True, transform=transform_test)
 
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=batch_size,
-        shuffle=True,
-        num_workers=num_workers,
-        pin_memory=torch.cuda.is_available(),
-        persistent_workers=(num_workers > 0),
-    )
-    test_loader = DataLoader(
-        test_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=torch.cuda.is_available(),
-        persistent_workers=(num_workers > 0),
-    )
-    val_loader = DataLoader(
-        test_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=torch.cuda.is_available(),
-        persistent_workers=(num_workers > 0),
-    )
-    return train_loader, val_loader, test_loader
+def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only: bool = False) -> None:
+    train_loader, test_loader = build_loaders(args.data_dir, args.batch_size, args.num_workers, args.download)
+    epochs = 1 if one_epoch_only else args.epochs
+    model = ResNet18CIFAR().to(device)
+    criterion = nn.CrossEntropyLoss()
+    optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate / 20.0, momentum=0.9,
+                                weight_decay=APPENDIX_WEIGHT_DECAY)
+    scaler = torch.amp.GradScaler("cuda", enabled=args.mixed_precision and device.type == "cuda")
+    total_steps = epochs * len(train_loader)
+    warmup_steps = min(total_steps, round(APPENDIX_WARMUP_EPOCHS / APPENDIX_EPOCHS * total_steps))
 
+    print("\n=== COMP3710 Part 3.2: Appendix-B ResNet-18 ===")
+    print(f"Device: {device} | AMP: {scaler.is_enabled()} | Parameters: {sum(p.numel() for p in model.parameters()):,}")
+    print(f"Train/test examples: {len(train_loader.dataset):,}/{len(test_loader.dataset):,}")
+    print(f"Schedule: {epochs} epoch(s), LR {args.learning_rate / 20:.5f} -> {args.learning_rate:.5f} -> "
+          f"{args.learning_rate / APPENDIX_FINAL_DIV_FACTOR:.5f}")
 
-def run_cifar10_resnet18(
-    epochs: int,
-    batch_size: int,
-    learning_rate: float,
-    device: torch.device,
-    mixed_precision: bool,
-    num_workers: int,
-    save_model_path: str,
-) -> None:
-    train_loader, val_loader, test_loader = build_cifar10_dataloaders(batch_size, num_workers)
-    model = ResNet18CIFAR(num_classes=10).to(device)
-
-    criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
-    optimizer = torch.optim.SGD(
-        model.parameters(),
-        lr=learning_rate,
-        momentum=0.9,
-        weight_decay=5e-4,
-        nesterov=True,
-    )
-    scheduler = torch.optim.lr_scheduler.OneCycleLR(
-        optimizer,
-        max_lr=learning_rate,
-        epochs=epochs,
-        steps_per_epoch=len(train_loader),
-        pct_start=0.10,
-        div_factor=25.0,
-        final_div_factor=1e4,
-    )
-    scaler = torch.amp.GradScaler("cuda", enabled=(mixed_precision and device.type == "cuda"))
-
-    print("\n=== Part 3.2 - CIFAR-10 ResNet-18 ===")
-    if device.type == "cuda":
-        print(f"Mixed precision: {mixed_precision}")
-
-    best_val_acc = -1.0
-    best_state: dict[str, torch.Tensor] | None = None
-    train_start = time.perf_counter()
-
+    start = time.perf_counter()
+    global_step = 0
     for epoch in range(1, epochs + 1):
         epoch_start = time.perf_counter()
-        train_loss, train_acc = train_one_epoch(
-            model,
-            train_loader,
-            optimizer,
-            criterion,
-            device,
-            scaler=scaler,
-            scheduler=scheduler,
+        train_loss, train_accuracy, global_step = train_epoch(
+            model, train_loader, optimizer, criterion, device, scaler, global_step,
+            total_steps, warmup_steps, args.learning_rate,
         )
-        val_loss, val_acc = evaluate(model, val_loader, criterion, device)
-        epoch_time = time.perf_counter() - epoch_start
-        current_lr = optimizer.param_groups[0]["lr"]
+        print(f"Epoch {epoch:02d}/{epochs:02d} | train loss {train_loss:.4f} | train acc {train_accuracy:.4f} | "
+              f"lr {optimizer.param_groups[0]['lr']:.6f} | {time.perf_counter() - epoch_start:.1f}s")
 
-        print(
-            f"Epoch {epoch:03d} | train_loss={train_loss:.4f} | train_acc={train_acc:.4f} | "
-            f"val_loss={val_loss:.4f} | val_acc={val_acc:.4f} | lr={current_lr:.6f} | "
-            f"time={epoch_time:.1f}s"
-        )
-
-        if val_acc > best_val_acc:
-            best_val_acc = val_acc
-            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-
-    total_train_time = time.perf_counter() - train_start
-
-    if best_state is not None:
-        model.load_state_dict(best_state)
-
-    os.makedirs(os.path.dirname(save_model_path) or ".", exist_ok=True)
-    torch.save(model.state_dict(), save_model_path)
-
-    test_loss, test_acc = evaluate(model, test_loader, criterion, device)
-    print(f"Best val accuracy: {best_val_acc:.4f}")
-    print(f"Test loss: {test_loss:.4f}")
-    print(f"Test accuracy: {test_acc:.4f}")
-    print(f"Total training time: {total_train_time:.1f}s")
-    print(f"Best model saved to: {save_model_path}")
+    train_seconds = time.perf_counter() - start
+    inference_start = time.perf_counter()
+    test_loss, test_accuracy = evaluate(model, test_loader, criterion, device)
+    inference_seconds = time.perf_counter() - inference_start
+    print(f"Held-out test loss: {test_loss:.4f}")
+    print(f"Held-out test accuracy: {test_accuracy:.4f} ({test_accuracy * 100:.2f}%)")
+    print(f"Training time: {train_seconds:.1f}s | Full-test inference time: {inference_seconds:.1f}s")
+    if not one_epoch_only:
+        save_checkpoint(args.save_model, model, args, test_accuracy)
+        print(f"Checkpoint saved to: {args.save_model}")
 
 
-def run_rangpur_single_epoch_demo(
-    batch_size: int,
-    learning_rate: float,
-    device: torch.device,
-    mixed_precision: bool,
-    num_workers: int,
-) -> None:
-    print("\n=== Rangpur Demo: 1 Epoch Train + Inference ===")
-    train_loader, _, test_loader = build_cifar10_dataloaders(batch_size, num_workers)
-
-    model = ResNet18CIFAR(num_classes=10).to(device)
-    criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
-    optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate, momentum=0.9, weight_decay=5e-4, nesterov=True)
-    scheduler = torch.optim.lr_scheduler.OneCycleLR(
-        optimizer,
-        max_lr=learning_rate,
-        epochs=1,
-        steps_per_epoch=len(train_loader),
-        pct_start=0.10,
-        div_factor=25.0,
-        final_div_factor=1e4,
-    )
-    scaler = torch.amp.GradScaler("cuda", enabled=(mixed_precision and device.type == "cuda"))
-
-    start_train = time.perf_counter()
-    train_loss, train_acc = train_one_epoch(
-        model,
-        train_loader,
-        optimizer,
-        criterion,
-        device,
-        scaler=scaler,
-        scheduler=scheduler,
-    )
-    train_time = time.perf_counter() - start_train
-
-    start_infer = time.perf_counter()
-    test_loss, test_acc = evaluate(model, test_loader, criterion, device)
-    infer_time = time.perf_counter() - start_infer
-
-    print(f"1-epoch train loss: {train_loss:.4f}")
-    print(f"1-epoch train acc: {train_acc:.4f}")
-    print(f"Inference test loss: {test_loss:.4f}")
-    print(f"Inference test acc: {test_acc:.4f}")
-    print(f"1-epoch training time: {train_time:.1f}s")
-    print(f"Full-test inference time: {infer_time:.1f}s")
+def run_evaluation(args: argparse.Namespace, device: torch.device) -> None:
+    if not args.checkpoint.is_file():
+        raise FileNotFoundError(f"Checkpoint not found: {args.checkpoint}")
+    _, test_loader = build_loaders(args.data_dir, args.batch_size, args.num_workers, args.download)
+    checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
+    model = ResNet18CIFAR().to(device)
+    model.load_state_dict(checkpoint["model_state_dict"])
+    start = time.perf_counter()
+    loss, accuracy = evaluate(model, test_loader, nn.CrossEntropyLoss(), device)
+    print("\n=== Checkpoint inference ===")
+    print(f"Held-out test loss: {loss:.4f}")
+    print(f"Held-out test accuracy: {accuracy:.4f} ({accuracy * 100:.2f}%)")
+    print(f"Full-test inference time: {time.perf_counter() - start:.1f}s")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="COMP3710 Lab Part 3.2 - CIFAR-10 ResNet-18")
-    parser.add_argument("--mode", choices=["train", "rangpur-demo"], default="train")
-    parser.add_argument("--epochs", type=int, default=180)
-    parser.add_argument("--batch-size", type=int, default=128)
-    parser.add_argument("--learning-rate", type=float, default=0.1)
-    parser.add_argument("--num-workers", type=int, default=max(2, min(8, os.cpu_count() or 4)))
-    parser.add_argument("--mixed-precision", action="store_true")
-    parser.add_argument("--save-model", type=str, default="Code/checkpoints/cifar10_resnet18_best.pt")
-    if argv is None:
-        args, _ = parser.parse_known_args()
-        return args
+    parser = argparse.ArgumentParser(description="COMP3710 Part 3.2 Appendix-B CIFAR-10 ResNet-18")
+    parser.add_argument("--mode", choices=("train", "rangpur-demo", "evaluate"), default="train")
+    parser.add_argument("--epochs", type=int, default=APPENDIX_EPOCHS)
+    parser.add_argument("--batch-size", type=int, default=APPENDIX_BATCH_SIZE)
+    parser.add_argument("--learning-rate", type=float, default=APPENDIX_MAX_LR)
+    parser.add_argument("--num-workers", type=int, default=min(8, os.cpu_count() or 1))
+    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
+    parser.add_argument("--save-model", type=Path, default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_appendix_b.pt")
+    parser.add_argument("--checkpoint", type=Path, default=REPOSITORY_ROOT / "Code/checkpoints/cifar10_resnet18_appendix_b.pt")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--mixed-precision", action="store_true", help="Use CUDA AMP when CUDA is available.")
+    parser.add_argument("--download", action="store_true", help="Download CIFAR-10 if it is absent from --data-dir.")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> None:
-    set_seed()
     args = parse_args(argv)
+    if args.epochs < 1 or args.batch_size < 1 or args.learning_rate <= 0:
+        raise ValueError("epochs, batch size and learning rate must be positive")
     if os.name == "nt" and args.num_workers > 0:
-        print("[Warning] Windows detected: forcing --num-workers=0 to avoid DataLoader worker crashes.")
+        print("Windows detected: using num_workers=0 for stable DataLoader execution.")
         args.num_workers = 0
+    set_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    configure_torch_runtime(device)
-    print("Using device:", device)
-
-    if args.mode == "train":
-        run_cifar10_resnet18(
-            epochs=args.epochs,
-            batch_size=args.batch_size,
-            learning_rate=args.learning_rate,
-            device=device,
-            mixed_precision=args.mixed_precision,
-            num_workers=args.num_workers,
-            save_model_path=args.save_model,
-        )
+    configure_cuda(device)
+    if args.mode == "evaluate":
+        run_evaluation(args, device)
     else:
-        run_rangpur_single_epoch_demo(
-            batch_size=args.batch_size,
-            learning_rate=args.learning_rate,
-            device=device,
-            mixed_precision=args.mixed_precision,
-            num_workers=args.num_workers,
-        )
+        run_training(args, device, one_epoch_only=args.mode == "rangpur-demo")
 
 
 if __name__ == "__main__":
