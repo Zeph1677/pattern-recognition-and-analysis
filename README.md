@@ -62,6 +62,19 @@ Repository mapping:
 - [Code/Part 3/Part3.ipynb](Code/Part%203/Part3.ipynb)
 - [Code/Part 3/Part3.md](Code/Part%203/Part3.md)
 
+Verified Rangpur result (job 591959, NVIDIA A100-PCIE-40GB): the 100-epoch,
+mixed-precision ResNet-18 run used channels-last tensors and `torch.compile`.
+The validation-selected checkpoint (epoch 100) obtained **94.64%** accuracy
+and **0.2096** loss on the held-out 10,000-image CIFAR-10 test set. Total
+training time was **472.6 s** and full-test inference took **1.3 s**. This
+exceeds the >90% target, but it does not meet a 360-second training-time
+target. The complete job output is retained at
+[tests/rangpur_part3/logs/part3_fast_591959.out](tests/rangpur_part3/logs/part3_fast_591959.out).
+
+The earlier job 591718 reached 94.74% test accuracy in 646.3 s under a
+different run. It is retained as supporting evidence rather than used as the
+headline result.
+
 ### Part 4 (up to 8 marks): Recognition
 
 Requirement summary:
@@ -80,6 +93,16 @@ Repository mapping:
 - [Code/Part 4/Part4_L3_GAN.py](Code/Part%204/Part4_L3_GAN.py)
 - [Code/Part 4/Part4.ipynb](Code/Part%204/Part4.ipynb)
 - [Code/Part 4/Part4.md](Code/Part%204/Part4.md)
+
+Verified Rangpur result (job 591596, NVIDIA A100-PCIE-40GB): all three
+scripts completed on the supplied OASIS data. The 80-epoch UNet selected by
+validation achieved a test mean DSC of **0.9798**; its per-class hard DSC was
+**[0.9991, 0.9744, 0.9651, 0.9806]**, so every class exceeds the strict >0.9
+criterion. The VAE completed 50 epochs and saved its checkpoint and
+reconstruction/manifold artefacts. The GAN completed 100 epochs and saved
+checkpoints, fixed-noise samples and a loss curve; realism and anatomical
+diversity remain visual assessment items, not claims inferred from loss alone.
+See [tests/rangpur_part4/logs/part4_591596.out](tests/rangpur_part4/logs/part4_591596.out).
 
 ---
 
