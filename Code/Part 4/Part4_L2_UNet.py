@@ -15,13 +15,7 @@ from torch.utils.data import DataLoader, Dataset
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA_ROOT = ROOT / "keras_png_slices_data"
-TRAIN_IMAGE_DIR = DATA_ROOT / "keras_png_slices_train"
-TRAIN_MASK_DIR = DATA_ROOT / "keras_png_slices_seg_train"
-VAL_IMAGE_DIR = DATA_ROOT / "keras_png_slices_validate"
-VAL_MASK_DIR = DATA_ROOT / "keras_png_slices_seg_validate"
-TEST_IMAGE_DIR = DATA_ROOT / "keras_png_slices_test"
-TEST_MASK_DIR = DATA_ROOT / "keras_png_slices_seg_test"
+DATA_ROOT = ROOT / "data" / "keras_png_slices_data"
 NUM_CLASSES = 4
 DEFAULT_SEED = 42
 
@@ -36,8 +30,12 @@ def set_seed(seed: int = DEFAULT_SEED) -> None:
 def pair_image_mask_files(image_dir: Path, mask_dir: Path) -> list[tuple[Path, Path]]:
     pairs: list[tuple[Path, Path]] = []
     for image_path in sorted(image_dir.glob("*.png")):
-        mask_path = mask_dir / f"seg_{image_path.name}"
-        if mask_path.exists():
+        # OASIS releases use either `seg_<image-name>` or
+        # `case_001_...` paired with `seg_001_...`; accept both layouts.
+        suffix = image_path.name.removeprefix("case_")
+        candidates = (mask_dir / f"seg_{image_path.name}", mask_dir / f"seg_{suffix}")
+        mask_path = next((candidate for candidate in candidates if candidate.exists()), None)
+        if mask_path is not None:
             pairs.append((image_path, mask_path))
     if not pairs:
         raise FileNotFoundError(f"No image-mask pairs were found in {image_dir} and {mask_dir}")
@@ -132,14 +130,14 @@ class UNet(nn.Module):
         return self.outc(x)
 
 
-def dice_score(probabilities: torch.Tensor, target_one_hot: torch.Tensor, eps: float = 1e-7) -> torch.Tensor:
+def soft_dice_score(probabilities: torch.Tensor, target_one_hot: torch.Tensor, eps: float = 1e-7) -> torch.Tensor:
     intersection = (probabilities * target_one_hot).sum(dim=(0, 2, 3))
     denominator = probabilities.sum(dim=(0, 2, 3)) + target_one_hot.sum(dim=(0, 2, 3))
     return (2.0 * intersection + eps) / (denominator + eps)
 
 
 def multiclass_dice_loss(probabilities: torch.Tensor, target_one_hot: torch.Tensor) -> torch.Tensor:
-    return 1.0 - dice_score(probabilities, target_one_hot).mean()
+    return 1.0 - soft_dice_score(probabilities, target_one_hot).mean()
 
 
 def categorical_cross_entropy(probabilities: torch.Tensor, target_one_hot: torch.Tensor, eps: float = 1e-7) -> torch.Tensor:
@@ -148,17 +146,26 @@ def categorical_cross_entropy(probabilities: torch.Tensor, target_one_hot: torch
 
 @torch.no_grad()
 def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> tuple[float, np.ndarray]:
+    """Compute dataset-level hard DSC after argmax, not a batch-average soft surrogate."""
     model.eval()
-    dice_values: list[np.ndarray] = []
+    intersections = torch.zeros(NUM_CLASSES, dtype=torch.float64)
+    predicted_sizes = torch.zeros(NUM_CLASSES, dtype=torch.float64)
+    target_sizes = torch.zeros(NUM_CLASSES, dtype=torch.float64)
     for images, target_one_hot, _ in loader:
         images = images.to(device)
         target_one_hot = target_one_hot.to(device)
-        probabilities = torch.softmax(model(images), dim=1)
-        dice_values.append(dice_score(probabilities, target_one_hot).cpu().numpy())
-    if not dice_values:
+        prediction = model(images).argmax(dim=1)
+        target = target_one_hot.argmax(dim=1)
+        for class_index in range(NUM_CLASSES):
+            predicted_class = prediction == class_index
+            target_class = target == class_index
+            intersections[class_index] += (predicted_class & target_class).sum().item()
+            predicted_sizes[class_index] += predicted_class.sum().item()
+            target_sizes[class_index] += target_class.sum().item()
+    if target_sizes.sum() == 0:
         return 0.0, np.zeros(NUM_CLASSES, dtype=np.float32)
-    stacked = np.stack(dice_values, axis=0)
-    return float(stacked.mean()), stacked.mean(axis=0)
+    scores = ((2.0 * intersections + 1e-7) / (predicted_sizes + target_sizes + 1e-7)).numpy()
+    return float(scores.mean()), scores.astype(np.float32)
 
 
 def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, device: torch.device, scaler: torch.cuda.amp.GradScaler | None = None) -> float:
@@ -170,7 +177,7 @@ def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: torch.optim
         images = images.to(device)
         target_one_hot = target_one_hot.to(device)
         optimizer.zero_grad(set_to_none=True)
-        with torch.cuda.amp.autocast(enabled=use_amp):
+        with torch.amp.autocast(device_type=device.type, enabled=use_amp):
             probabilities = torch.softmax(model(images), dim=1)
             loss = categorical_cross_entropy(probabilities, target_one_hot) + multiclass_dice_loss(probabilities, target_one_hot)
         if scaler is not None and use_amp:
@@ -185,10 +192,10 @@ def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: torch.optim
     return running_loss / max(1, sample_count)
 
 
-def build_dataloaders(batch_size: int, train_limit: int | None, val_limit: int | None, test_limit: int | None) -> tuple[DataLoader, DataLoader, DataLoader]:
-    train_dataset = OasisSegmentationDataset(TRAIN_IMAGE_DIR, TRAIN_MASK_DIR, max_samples=train_limit)
-    val_dataset = OasisSegmentationDataset(VAL_IMAGE_DIR, VAL_MASK_DIR, max_samples=val_limit)
-    test_dataset = OasisSegmentationDataset(TEST_IMAGE_DIR, TEST_MASK_DIR, max_samples=test_limit)
+def build_dataloaders(data_root: Path, batch_size: int, train_limit: int | None, val_limit: int | None, test_limit: int | None) -> tuple[DataLoader, DataLoader, DataLoader]:
+    train_dataset = OasisSegmentationDataset(data_root / "keras_png_slices_train", data_root / "keras_png_slices_seg_train", max_samples=train_limit)
+    val_dataset = OasisSegmentationDataset(data_root / "keras_png_slices_validate", data_root / "keras_png_slices_seg_validate", max_samples=val_limit)
+    test_dataset = OasisSegmentationDataset(data_root / "keras_png_slices_test", data_root / "keras_png_slices_seg_test", max_samples=test_limit)
     train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=True)
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, num_workers=2, pin_memory=True)
     test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=2, pin_memory=True)
@@ -196,7 +203,7 @@ def build_dataloaders(batch_size: int, train_limit: int | None, val_limit: int |
 
 
 @torch.no_grad()
-def visualize_predictions(model: nn.Module, loader: DataLoader, device: torch.device, max_items: int = 3) -> None:
+def visualize_predictions(model: nn.Module, loader: DataLoader, device: torch.device, output_path: Path, max_items: int = 3) -> None:
     model.eval()
     images_batch, _, target_index_batch = next(iter(loader))
     images_batch = images_batch.to(device)
@@ -217,11 +224,13 @@ def visualize_predictions(model: nn.Module, loader: DataLoader, device: torch.de
         for axis in axes[index]:
             axis.axis("off")
     plt.tight_layout()
-    plt.show()
+    fig.savefig(output_path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="COMP3710 Lab Part 4 Task 2 - UNet")
+    parser.add_argument("--data-root", type=Path, default=DATA_ROOT if DATA_ROOT.exists() else ROOT / "keras_png_slices_data", help="Directory containing keras_png_slices_* folders")
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
@@ -230,6 +239,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--test-limit", type=int, default=16)
     parser.add_argument("--mixed-precision", action="store_true")
     parser.add_argument("--checkpoint", type=Path, default=ROOT / "Temp" / "unet_oasis_best.pt")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "Temp" / "part4_unet")
+    parser.add_argument("--inference-only", action="store_true", help="Load --checkpoint and run the required test-set demonstration without training")
     return parser.parse_args()
 
 
@@ -239,18 +250,26 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("Using device:", device)
 
-    train_loader, val_loader, test_loader = build_dataloaders(args.batch_size, args.train_limit, args.val_limit, args.test_limit)
+    train_loader, val_loader, test_loader = build_dataloaders(args.data_root, args.batch_size, args.train_limit, args.val_limit, args.test_limit)
     model = UNet().to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=2)
-    scaler = torch.cuda.amp.GradScaler(enabled=(args.mixed_precision and device.type == "cuda"))
+    scaler = torch.amp.GradScaler("cuda", enabled=(args.mixed_precision and device.type == "cuda"))
 
+    args.output_dir.mkdir(parents=True, exist_ok=True)
     best_val_dice = -1.0
     args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    history: list[tuple[int, float, float, *tuple[float, ...]]] = []
 
-    for epoch in range(1, args.epochs + 1):
+    if args.inference_only:
+        if not args.checkpoint.exists():
+            raise FileNotFoundError(f"Checkpoint not found: {args.checkpoint}")
+        model.load_state_dict(torch.load(args.checkpoint, map_location=device))
+
+    for epoch in range(1, 0 if args.inference_only else args.epochs + 1):
         train_loss = train_one_epoch(model, train_loader, optimizer, device, scaler=scaler)
         val_dice, per_class_dice = evaluate(model, val_loader, device)
+        history.append((epoch, train_loss, val_dice, *[float(x) for x in per_class_dice]))
         scheduler.step(val_dice)
         print(
             f"Epoch {epoch:02d} | train_loss={train_loss:.4f} | val_dice={val_dice:.4f} | "
@@ -260,13 +279,19 @@ def main() -> None:
             best_val_dice = val_dice
             torch.save(model.state_dict(), args.checkpoint)
 
-    if args.checkpoint.exists():
+    if args.checkpoint.exists() and not args.inference_only:
         model.load_state_dict(torch.load(args.checkpoint, map_location=device))
 
     test_dice, test_per_class_dice = evaluate(model, test_loader, device)
     print(f"Test Dice: {test_dice:.4f}")
     print("Test per-class Dice:", [round(float(x), 4) for x in test_per_class_dice])
-    visualize_predictions(model, test_loader, device)
+    if np.any(test_per_class_dice < 0.9):
+        print("WARNING: the assignment target (>0.9 DSC for every label) has not yet been met.")
+    if history:
+        np.savetxt(args.output_dir / "training_history.csv", np.asarray(history), delimiter=",", header="epoch,train_loss,val_mean_dsc,dsc_class_0,dsc_class_1,dsc_class_2,dsc_class_3", comments="")
+    np.savetxt(args.output_dir / "test_dsc_per_class.csv", test_per_class_dice[None, :], delimiter=",", header="class_0,class_1,class_2,class_3", comments="")
+    visualize_predictions(model, test_loader, device, args.output_dir / "test_predictions.png")
+    print(f"Saved test DSC and inference visualisation to: {args.output_dir}")
 
 
 if __name__ == "__main__":
