@@ -53,11 +53,12 @@ def test_training_state_and_metrics_are_written_for_resumption(tmp_path: Path) -
     """An interrupted cluster run retains both its state and its measured epoch data."""
     model = torch.nn.Linear(2, 2)
     optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+    scaler = torch.amp.GradScaler("cuda", enabled=False)
     state_path = tmp_path / "last.pt"
     metrics_path = tmp_path / "metrics.jsonl"
 
     part3_2.save_training_state(
-        state_path, model, optimizer, epoch=3, global_step=123, best_validation_accuracy=0.91,
+        state_path, model, optimizer, scaler, epoch=3, global_step=123, best_validation_accuracy=0.91,
         args=part3_2.parse_args([]),
     )
     part3_2.append_metrics(metrics_path, {"epoch": 3, "validation_accuracy": 0.91})
@@ -67,4 +68,5 @@ def test_training_state_and_metrics_are_written_for_resumption(tmp_path: Path) -
     assert saved["global_step"] == 123
     assert saved["best_validation_accuracy"] == 0.91
     assert "optimizer_state_dict" in saved
+    assert "scaler_state_dict" in saved
     assert json.loads(metrics_path.read_text(encoding="utf-8")) == {"epoch": 3, "validation_accuracy": 0.91}

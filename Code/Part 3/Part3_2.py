@@ -200,7 +200,7 @@ def evaluate(model: nn.Module, loader: DataLoader, criterion: nn.Module, device:
 
 
 def save_training_state(
-    path: Path, model: nn.Module, optimizer: torch.optim.Optimizer, epoch: int, global_step: int,
+    path: Path, model: nn.Module, optimizer: torch.optim.Optimizer, scaler: torch.amp.GradScaler, epoch: int, global_step: int,
     best_validation_accuracy: float, args: argparse.Namespace,
 ) -> None:
     """Persist all state required to resume an interrupted training allocation."""
@@ -209,6 +209,7 @@ def save_training_state(
         {
             "model_state_dict": model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
+            "scaler_state_dict": scaler.state_dict(),
             "architecture": "ResNet18CIFAR implemented in Part3_2.py",
             "epoch": epoch,
             "global_step": global_step,
@@ -263,6 +264,7 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
         resume_state = torch.load(args.resume, map_location=device, weights_only=False)
         model.load_state_dict(resume_state["model_state_dict"])
         optimizer.load_state_dict(resume_state["optimizer_state_dict"])
+        scaler.load_state_dict(resume_state.get("scaler_state_dict", {}))
         start_epoch = int(resume_state["epoch"]) + 1
         global_step = int(resume_state["global_step"])
         best_validation_accuracy = float(resume_state["best_validation_accuracy"])
@@ -289,9 +291,9 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
             if validation_accuracy > best_validation_accuracy:
                 best_validation_accuracy = validation_accuracy
                 save_training_state(
-                    args.save_best_model, model, optimizer, epoch, global_step, best_validation_accuracy, args,
+                    args.save_best_model, model, optimizer, scaler, epoch, global_step, best_validation_accuracy, args,
                 )
-        save_training_state(args.save_last_model, model, optimizer, epoch, global_step, best_validation_accuracy, args)
+        save_training_state(args.save_last_model, model, optimizer, scaler, epoch, global_step, best_validation_accuracy, args)
         append_metrics(
             args.metrics_file,
             {
@@ -313,7 +315,7 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
     print(f"Held-out test accuracy: {test_accuracy:.4f} ({test_accuracy * 100:.2f}%)")
     print(f"Training time: {train_seconds:.1f}s | Full-test inference time: {inference_seconds:.1f}s")
     if not one_epoch_only:
-        save_training_state(args.save_model, model, optimizer, epochs, global_step, best_validation_accuracy, args)
+        save_training_state(args.save_model, model, optimizer, scaler, epochs, global_step, best_validation_accuracy, args)
         append_metrics(
             args.metrics_file,
             {"event": "final_test", "test_loss": test_loss, "test_accuracy": test_accuracy,
