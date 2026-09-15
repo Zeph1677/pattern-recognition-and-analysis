@@ -32,3 +32,16 @@ def test_training_cli_exposes_validation_checkpoint_and_metrics_controls(tmp_pat
     assert args.save_last_model == tmp_path / "last.pt"
     assert args.metrics_file == tmp_path / "metrics.jsonl"
     assert args.resume == tmp_path / "last.pt"
+
+
+def test_validation_indices_are_reproducible_disjoint_and_complete() -> None:
+    """The held-out validation split is deterministic and never touches test data."""
+    train_indices, validation_indices = part3_2.make_train_validation_indices(50_000, 5_000, seed=42)
+    repeated_train, repeated_validation = part3_2.make_train_validation_indices(50_000, 5_000, seed=42)
+
+    assert len(train_indices) == 45_000
+    assert len(validation_indices) == 5_000
+    assert train_indices == repeated_train
+    assert validation_indices == repeated_validation
+    assert not set(train_indices).intersection(validation_indices)
+    assert set(train_indices).union(validation_indices) == set(range(50_000))

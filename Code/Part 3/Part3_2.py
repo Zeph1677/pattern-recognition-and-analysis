@@ -49,6 +49,15 @@ def configure_cuda(device: torch.device) -> None:
         torch.backends.cudnn.allow_tf32 = True
 
 
+def make_train_validation_indices(dataset_size: int, validation_size: int, seed: int) -> tuple[list[int], list[int]]:
+    """Create a deterministic split of the CIFAR-10 training examples."""
+    if not 0 < validation_size < dataset_size:
+        raise ValueError("validation size must be greater than 0 and smaller than the training dataset")
+    generator = torch.Generator().manual_seed(seed)
+    indices = torch.randperm(dataset_size, generator=generator).tolist()
+    return indices[validation_size:], indices[:validation_size]
+
+
 class BasicBlock(nn.Module):
     """The two 3x3-convolution residual block used by ResNet-18."""
 
