@@ -45,6 +45,8 @@ The second task is a fast CIFAR-10 classifier based on ResNet-18. The requiremen
 
 The input preparation ports the hint exactly: CIFAR-10 normalisation with means $(0.49139968, 0.48215841, 0.44653091)$ and standard deviations $(0.24703223, 0.24348513, 0.26158784)$, random horizontal flip, and a 32-pixel random crop from a 4-pixel reflection-padded image. The standard run uses the Appendix-B values: 35 epochs, batch size 128, SGD with momentum 0.9, weight decay $5\times10^{-4}$, and a linear One-Cycle learning rate of $0.005\rightarrow0.1\rightarrow0.0005$. The 15-epoch warm-up is proportional when a different epoch count is supplied.
 
+For a defensible final result, the script deterministically reserves 5,000 examples from the 50,000-image training set for validation and trains on the remaining 45,000. It evaluates that validation set every five epochs by default, writes one JSON record per epoch, saves the latest resumable state after every epoch, and saves a separate best-validation checkpoint. The official 10,000-image CIFAR-10 test set is evaluated once after the requested training run. Resume checkpoints include model, optimiser, AMP scaler, epoch and learning-rate step state.
+
 Source used: the Appendix B link to [Shakes' jax-vision CIFAR ResNet example](https://github.com/shakes76/jax-vision/blob/main/test_resnet_cifar.py), especially its data pipeline, training constants and linear One-Cycle schedule. The network code in this repository is independently written in PyTorch to satisfy the requirement not to rely on a pre-built model.
 
 Mixed precision is intentionally an execution option rather than a change to the architecture: `--mixed-precision` activates PyTorch AMP on CUDA. CUDA runs also use cuDNN benchmark mode, TF32 where supported, pinned memory, and non-blocking host-to-device copies. These settings make the same implementation suitable for the A100-based Rangpur demonstration.
@@ -57,14 +59,20 @@ Run the following from the repository root after loading the course CUDA/PyTorch
 # Appendix-B baseline, with AMP on an A100.
 python "Code/Part 3/Part3_2.py" --mixed-precision --num-workers 8
 
-# Required live demonstration: one complete training epoch, then inference on all 10,000 test images.
-python "Code/Part 3/Part3_2.py" --mode rangpur-demo --mixed-precision --num-workers 8
+# Required live demonstration and A100 throughput probe: one complete training epoch, then inference on all 10,000 test images.
+python "Code/Part 3/Part3_2.py" --mode rangpur-demo --batch-size 512 --learning-rate 0.4 --mixed-precision --num-workers 4
 
-# Reload the saved full-training checkpoint and run only full-test inference.
-python "Code/Part 3/Part3_2.py" --mode evaluate --mixed-precision --num-workers 8
+# Formal A100 training run. It records validation results every five epochs and only tests after training ends.
+python "Code/Part 3/Part3_2.py" --epochs 100 --batch-size 512 --learning-rate 0.4 --validate-every 5 --mixed-precision --num-workers 4
+
+# Continue an interrupted formal run. Keep the same epochs, batch size and learning rate.
+python "Code/Part 3/Part3_2.py" --epochs 100 --batch-size 512 --learning-rate 0.4 --validate-every 5 --mixed-precision --num-workers 4 --resume "Code/checkpoints/cifar10_resnet18_last.pt"
+
+# Reload the best-validation checkpoint and run only full-test inference.
+python "Code/Part 3/Part3_2.py" --mode evaluate --checkpoint "Code/checkpoints/cifar10_resnet18_best.pt" --mixed-precision --num-workers 4
 ```
 
-The full run prints training metrics and timing per epoch, then evaluates the official held-out 10,000-image test set once, records total training/inference time, and saves the checkpoint. `rangpur-demo` performs exactly one complete training epoch followed by inference over all 10,000 test images; it deliberately does not save that partially trained model. Do not claim the 90% or 94% target before recording the exact output from the cluster run used in the demonstration.
+The full run prints training metrics and timing per epoch, then evaluates the official held-out 10,000-image test set once. It records training/inference time, `nvidia-smi` GPU utilisation and memory when available, and checkpoint paths. `rangpur-demo` performs exactly one complete training epoch followed by inference over all 10,000 test images; it records that run separately and must not be used as a final accuracy result. Do not claim the 90% or 94% target before recording the exact output from the formal cluster run used in the demonstration.
 
 ## Conclusion
 
