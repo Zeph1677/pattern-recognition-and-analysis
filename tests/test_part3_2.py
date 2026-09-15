@@ -47,6 +47,15 @@ def test_training_io_cadence_is_configurable_and_keeps_final_epoch() -> None:
     assert part3_2.should_persist_epoch(epoch=100, total_epochs=100, every=5) is True
 
 
+def test_warmup_epochs_stay_fixed_when_total_training_epochs_change() -> None:
+    """The Appendix-B 15-epoch warm-up is not stretched to 43 epochs in a 100-epoch run."""
+    args = part3_2.parse_args(["--epochs", "80", "--warmup-epochs", "15", "--checkpoint-every", "20"])
+
+    assert args.warmup_epochs == 15
+    assert args.checkpoint_every == 20
+    assert part3_2.warmup_steps_for_training(total_steps=3_600, steps_per_epoch=45, warmup_epochs=args.warmup_epochs) == 675
+
+
 def test_fast_a100_options_keep_artifacts_beneath_requested_output_directory(tmp_path: Path) -> None:
     """A full Rangpur run can opt into throughput settings without writing above its project directory."""
     output_dir = tmp_path / "checkpoints"
@@ -94,3 +103,18 @@ def test_training_state_and_metrics_are_written_for_resumption(tmp_path: Path) -
     assert "optimizer_state_dict" in saved
     assert "scaler_state_dict" in saved
     assert json.loads(metrics_path.read_text(encoding="utf-8")) == {"epoch": 3, "validation_accuracy": 0.91}
+
+
+def test_validation_selection_checkpoint_excludes_resume_only_state(tmp_path: Path) -> None:
+    """Best-model selection stores only inference weights and selection metadata."""
+    model = torch.nn.Linear(2, 2)
+    best_path = tmp_path / "best.pt"
+
+    part3_2.save_model_selection_checkpoint(best_path, model, epoch=10, validation_accuracy=0.94)
+
+    saved = torch.load(best_path, map_location="cpu", weights_only=False)
+    assert saved["epoch"] == 10
+    assert saved["best_validation_accuracy"] == 0.94
+    assert "model_state_dict" in saved
+    assert "optimizer_state_dict" not in saved
+    assert "scaler_state_dict" not in saved

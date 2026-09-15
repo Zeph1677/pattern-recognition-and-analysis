@@ -190,6 +190,11 @@ def appendix_one_cycle(step: int, total_steps: int, max_lr: float, warmup_steps:
     return max_lr + (final_lr - max_lr) * progress
 
 
+def warmup_steps_for_training(total_steps: int, steps_per_epoch: int, warmup_epochs: int) -> int:
+    """Convert an explicit warm-up epoch count to steps without extending it with total training length."""
+    return min(total_steps, steps_per_epoch * warmup_epochs)
+
+
 def train_epoch(
     model: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, criterion: nn.Module,
     device: torch.device, scaler: torch.amp.GradScaler, global_step: int, total_steps: int,
@@ -253,6 +258,20 @@ def save_training_state(
     )
 
 
+def save_model_selection_checkpoint(path: Path, model: nn.Module, epoch: int, validation_accuracy: float) -> None:
+    """Save the lightweight checkpoint required to evaluate the validation-selected model."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "model_state_dict": unwrap_model(model).state_dict(),
+            "architecture": "ResNet18CIFAR implemented in Part3_2.py",
+            "epoch": epoch,
+            "best_validation_accuracy": validation_accuracy,
+        },
+        path,
+    )
+
+
 def load_model_weights(model: nn.Module, path: Path, device: torch.device) -> dict[str, object]:
     """Load weights selected by validation without restoring training-only state."""
     checkpoint = torch.load(path, map_location=device, weights_only=False)
@@ -283,7 +302,7 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
                                 weight_decay=APPENDIX_WEIGHT_DECAY)
     scaler = torch.amp.GradScaler("cuda", enabled=args.mixed_precision and device.type == "cuda")
     total_steps = args.epochs * len(train_loader)
-    warmup_steps = min(total_steps, round(APPENDIX_WARMUP_EPOCHS / APPENDIX_EPOCHS * total_steps))
+    warmup_steps = warmup_steps_for_training(total_steps, len(train_loader), args.warmup_epochs)
     start_epoch = 1
     global_step = 0
     best_validation_accuracy = float("-inf")
@@ -304,7 +323,7 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
           f"compiled: {args.compile_model} | Parameters: {sum(p.numel() for p in model.parameters()):,}")
     print(f"Train/validation/test examples: {len(train_loader.dataset):,}/{len(validation_loader.dataset):,}/{len(test_loader.dataset):,}")
     print(f"Schedule: {epochs} epoch(s), LR {args.learning_rate / 20:.5f} -> {args.learning_rate:.5f} -> "
-          f"{args.learning_rate / APPENDIX_FINAL_DIV_FACTOR:.5f}")
+          f"{args.learning_rate / APPENDIX_FINAL_DIV_FACTOR:.5f}, warm-up {args.warmup_epochs} epoch(s)")
 
     start = time.perf_counter()
     for epoch in range(start_epoch, epochs + 1):
@@ -322,8 +341,8 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
             )
             if validation_accuracy > best_validation_accuracy:
                 best_validation_accuracy = validation_accuracy
-                save_training_state(
-                    args.save_best_model, model, optimizer, scaler, epoch, global_step, best_validation_accuracy, args,
+                save_model_selection_checkpoint(
+                    args.save_best_model, model, epoch, best_validation_accuracy,
                 )
         if should_persist_epoch(epoch, epochs, args.checkpoint_every):
             save_training_state(
@@ -386,6 +405,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=APPENDIX_EPOCHS)
     parser.add_argument("--batch-size", type=int, default=APPENDIX_BATCH_SIZE)
     parser.add_argument("--learning-rate", type=float, default=APPENDIX_MAX_LR)
+    parser.add_argument("--warmup-epochs", type=int, default=APPENDIX_WARMUP_EPOCHS,
+                        help="Fixed number of warm-up epochs for the One-Cycle schedule.")
     parser.add_argument("--num-workers", type=int, default=min(8, os.cpu_count() or 1))
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     parser.add_argument("--output-dir", type=Path, default=Path.cwd() / "checkpoints",
@@ -398,7 +419,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="Examples held out from the CIFAR-10 training split for model selection.")
     parser.add_argument("--validate-every", type=int, default=5,
                         help="Run validation and update the best checkpoint every N epochs.")
-    parser.add_argument("--checkpoint-every", type=int, default=5,
+    parser.add_argument("--checkpoint-every", type=int, default=20,
                         help="Save resumable training state every N epochs and at completion.")
     parser.add_argument("--metrics-every", type=int, default=5,
                         help="Append epoch metrics every N epochs and at completion.")
@@ -428,8 +449,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
-    if args.epochs < 1 or args.batch_size < 1 or args.learning_rate <= 0:
-        raise ValueError("epochs, batch size and learning rate must be positive")
+    if args.epochs < 1 or args.batch_size < 1 or args.learning_rate <= 0 or args.warmup_epochs < 0:
+        raise ValueError("epochs, batch size and learning rate must be positive; warmup epochs cannot be negative")
     if min(args.validation_size, args.validate_every, args.checkpoint_every, args.metrics_every) < 1:
         raise ValueError("validation size and epoch cadences must be positive")
     if os.name == "nt" and args.num_workers > 0:
