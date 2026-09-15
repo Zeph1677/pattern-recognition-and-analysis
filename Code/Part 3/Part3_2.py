@@ -10,13 +10,14 @@ import argparse
 import json
 import os
 import random
+import subprocess
 import time
 from pathlib import Path
 
 import numpy as np
 import torch
 from torch import nn
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 
 
@@ -117,7 +118,9 @@ class ResNet18CIFAR(nn.Module):
         return self.classifier(torch.flatten(self.pool(x), 1))
 
 
-def build_loaders(data_dir: Path, batch_size: int, num_workers: int, download: bool) -> tuple[DataLoader, DataLoader]:
+def build_loaders(
+    data_dir: Path, batch_size: int, num_workers: int, download: bool, validation_size: int, seed: int,
+) -> tuple[DataLoader, DataLoader, DataLoader]:
     """Port the hint's normalise -> flip -> reflect-pad/crop input pipeline."""
     train_transform = transforms.Compose(
         [
@@ -129,14 +132,19 @@ def build_loaders(data_dir: Path, batch_size: int, num_workers: int, download: b
     )
     test_transform = transforms.Compose([transforms.ToTensor(), transforms.Normalize(CIFAR10_MEAN, CIFAR10_STD)])
     train_set = datasets.CIFAR10(str(data_dir), train=True, transform=train_transform, download=download)
+    validation_set = datasets.CIFAR10(str(data_dir), train=True, transform=test_transform, download=download)
     test_set = datasets.CIFAR10(str(data_dir), train=False, transform=test_transform, download=download)
+    train_indices, validation_indices = make_train_validation_indices(len(train_set), validation_size, seed)
     loader_options = {
         "num_workers": num_workers,
         "pin_memory": torch.cuda.is_available(),
         "persistent_workers": num_workers > 0,
     }
+    if num_workers > 0:
+        loader_options["prefetch_factor"] = 2
     return (
-        DataLoader(train_set, batch_size=batch_size, shuffle=True, **loader_options),
+        DataLoader(Subset(train_set, train_indices), batch_size=batch_size, shuffle=True, **loader_options),
+        DataLoader(Subset(validation_set, validation_indices), batch_size=batch_size, shuffle=False, **loader_options),
         DataLoader(test_set, batch_size=batch_size, shuffle=False, **loader_options),
     )
 
@@ -220,33 +228,82 @@ def append_metrics(path: Path, metrics: dict[str, float | int | str | None]) -> 
         handle.write(json.dumps(metrics, sort_keys=True) + "\n")
 
 
+def gpu_utilisation() -> str | None:
+    """Return A100 utilisation when nvidia-smi is available, without making it a dependency."""
+    if not torch.cuda.is_available():
+        return None
+    try:
+        result = subprocess.run(
+            ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits"],
+            check=True, capture_output=True, text=True, timeout=5,
+        )
+    except (FileNotFoundError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip().splitlines()[0] if result.stdout.strip() else None
+
+
 def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only: bool = False) -> None:
-    train_loader, test_loader = build_loaders(args.data_dir, args.batch_size, args.num_workers, args.download)
+    train_loader, validation_loader, test_loader = build_loaders(
+        args.data_dir, args.batch_size, args.num_workers, args.download, args.validation_size, args.seed,
+    )
     epochs = 1 if one_epoch_only else args.epochs
     model = ResNet18CIFAR().to(device)
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate / 20.0, momentum=0.9,
                                 weight_decay=APPENDIX_WEIGHT_DECAY)
     scaler = torch.amp.GradScaler("cuda", enabled=args.mixed_precision and device.type == "cuda")
-    total_steps = epochs * len(train_loader)
+    total_steps = args.epochs * len(train_loader)
     warmup_steps = min(total_steps, round(APPENDIX_WARMUP_EPOCHS / APPENDIX_EPOCHS * total_steps))
+    start_epoch = 1
+    global_step = 0
+    best_validation_accuracy = float("-inf")
+    if args.resume is not None:
+        if not args.resume.is_file():
+            raise FileNotFoundError(f"Resume checkpoint not found: {args.resume}")
+        resume_state = torch.load(args.resume, map_location=device, weights_only=False)
+        model.load_state_dict(resume_state["model_state_dict"])
+        optimizer.load_state_dict(resume_state["optimizer_state_dict"])
+        start_epoch = int(resume_state["epoch"]) + 1
+        global_step = int(resume_state["global_step"])
+        best_validation_accuracy = float(resume_state["best_validation_accuracy"])
+        print(f"Resuming after epoch {start_epoch - 1} from: {args.resume}")
 
     print("\n=== COMP3710 Part 3.2: Appendix-B ResNet-18 ===")
     print(f"Device: {device} | AMP: {scaler.is_enabled()} | Parameters: {sum(p.numel() for p in model.parameters()):,}")
-    print(f"Train/test examples: {len(train_loader.dataset):,}/{len(test_loader.dataset):,}")
+    print(f"Train/validation/test examples: {len(train_loader.dataset):,}/{len(validation_loader.dataset):,}/{len(test_loader.dataset):,}")
     print(f"Schedule: {epochs} epoch(s), LR {args.learning_rate / 20:.5f} -> {args.learning_rate:.5f} -> "
           f"{args.learning_rate / APPENDIX_FINAL_DIV_FACTOR:.5f}")
 
     start = time.perf_counter()
-    global_step = 0
-    for epoch in range(1, epochs + 1):
+    for epoch in range(start_epoch, epochs + 1):
         epoch_start = time.perf_counter()
         train_loss, train_accuracy, global_step = train_epoch(
             model, train_loader, optimizer, criterion, device, scaler, global_step,
             total_steps, warmup_steps, args.learning_rate,
         )
+        epoch_seconds = time.perf_counter() - epoch_start
+        validation_accuracy: float | None = None
+        validation_loss: float | None = None
+        if epoch % args.validate_every == 0 or epoch == epochs:
+            validation_loss, validation_accuracy = evaluate(model, validation_loader, criterion, device)
+            if validation_accuracy > best_validation_accuracy:
+                best_validation_accuracy = validation_accuracy
+                save_training_state(
+                    args.save_best_model, model, optimizer, epoch, global_step, best_validation_accuracy, args,
+                )
+        save_training_state(args.save_last_model, model, optimizer, epoch, global_step, best_validation_accuracy, args)
+        append_metrics(
+            args.metrics_file,
+            {
+                "epoch": epoch, "train_loss": train_loss, "train_accuracy": train_accuracy,
+                "validation_loss": validation_loss, "validation_accuracy": validation_accuracy,
+                "epoch_seconds": epoch_seconds, "learning_rate": optimizer.param_groups[0]["lr"],
+                "gpu_utilisation_percent_memory_mb": gpu_utilisation(),
+            },
+        )
+        validation_text = "not run" if validation_accuracy is None else f"{validation_accuracy:.4f}"
         print(f"Epoch {epoch:02d}/{epochs:02d} | train loss {train_loss:.4f} | train acc {train_accuracy:.4f} | "
-              f"lr {optimizer.param_groups[0]['lr']:.6f} | {time.perf_counter() - epoch_start:.1f}s")
+              f"validation acc {validation_text} | lr {optimizer.param_groups[0]['lr']:.6f} | {epoch_seconds:.1f}s")
 
     train_seconds = time.perf_counter() - start
     inference_start = time.perf_counter()
@@ -256,14 +313,21 @@ def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only:
     print(f"Held-out test accuracy: {test_accuracy:.4f} ({test_accuracy * 100:.2f}%)")
     print(f"Training time: {train_seconds:.1f}s | Full-test inference time: {inference_seconds:.1f}s")
     if not one_epoch_only:
-        save_checkpoint(args.save_model, model, args, test_accuracy)
-        print(f"Checkpoint saved to: {args.save_model}")
+        save_training_state(args.save_model, model, optimizer, epochs, global_step, best_validation_accuracy, args)
+        append_metrics(
+            args.metrics_file,
+            {"event": "final_test", "test_loss": test_loss, "test_accuracy": test_accuracy,
+             "training_seconds": train_seconds, "inference_seconds": inference_seconds},
+        )
+        print(f"Final checkpoint saved to: {args.save_model}")
 
 
 def run_evaluation(args: argparse.Namespace, device: torch.device) -> None:
     if not args.checkpoint.is_file():
         raise FileNotFoundError(f"Checkpoint not found: {args.checkpoint}")
-    _, test_loader = build_loaders(args.data_dir, args.batch_size, args.num_workers, args.download)
+    _, _, test_loader = build_loaders(
+        args.data_dir, args.batch_size, args.num_workers, args.download, args.validation_size, args.seed,
+    )
     checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
     model = ResNet18CIFAR().to(device)
     model.load_state_dict(checkpoint["model_state_dict"])
@@ -307,6 +371,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     if args.epochs < 1 or args.batch_size < 1 or args.learning_rate <= 0:
         raise ValueError("epochs, batch size and learning rate must be positive")
+    if args.validation_size < 1 or args.validate_every < 1:
+        raise ValueError("validation size and validation frequency must be positive")
     if os.name == "nt" and args.num_workers > 0:
         print("Windows detected: using num_workers=0 for stable DataLoader execution.")
         args.num_workers = 0
