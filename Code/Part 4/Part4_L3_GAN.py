@@ -162,6 +162,56 @@ def plot_losses(history: list[tuple[int, float, float]], output_path: Path) -> N
     plt.close(fig)
 
 
+def save_training_checkpoint(
+    checkpoint_dir: Path,
+    epoch: int,
+    generator: Generator,
+    discriminator: Discriminator,
+    opt_g: torch.optim.Optimizer,
+    opt_d: torch.optim.Optimizer,
+    fixed_noise: torch.Tensor,
+    history: list[tuple[int, float, float]],
+) -> Path:
+    """Save all state needed to resume from an epoch with acceptable samples."""
+    checkpoint_path = checkpoint_dir / f"checkpoint_epoch_{epoch:03d}.pt"
+    checkpoint = {
+        "epoch": epoch,
+        "generator_state_dict": generator.state_dict(),
+        "discriminator_state_dict": discriminator.state_dict(),
+        "optimizer_g_state_dict": opt_g.state_dict(),
+        "optimizer_d_state_dict": opt_d.state_dict(),
+        "fixed_noise": fixed_noise.detach().cpu(),
+        "history": history,
+        "rng_state": torch.get_rng_state(),
+    }
+    if torch.cuda.is_available():
+        checkpoint["cuda_rng_state_all"] = torch.cuda.get_rng_state_all()
+    torch.save(checkpoint, checkpoint_path)
+    return checkpoint_path
+
+
+def load_training_checkpoint(
+    checkpoint_path: Path,
+    generator: Generator,
+    discriminator: Discriminator,
+    opt_g: torch.optim.Optimizer,
+    opt_d: torch.optim.Optimizer,
+    device: torch.device,
+) -> tuple[int, list[tuple[int, float, float]], torch.Tensor]:
+    """Restore a checkpoint and return the epoch, history, and fixed visualization noise."""
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    generator.load_state_dict(checkpoint["generator_state_dict"])
+    discriminator.load_state_dict(checkpoint["discriminator_state_dict"])
+    opt_g.load_state_dict(checkpoint["optimizer_g_state_dict"])
+    opt_d.load_state_dict(checkpoint["optimizer_d_state_dict"])
+    # ``map_location=device`` moves every serialized tensor to CUDA, but the
+    # CPU and CUDA RNG APIs both accept CPU ByteTensors for their state.
+    torch.set_rng_state(checkpoint["rng_state"].cpu())
+    if device.type == "cuda" and "cuda_rng_state_all" in checkpoint:
+        torch.cuda.set_rng_state_all([state.cpu() for state in checkpoint["cuda_rng_state_all"]])
+    return int(checkpoint["epoch"]), list(checkpoint["history"]), checkpoint["fixed_noise"]
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="COMP3710 Lab Part 4 Task 3 - GAN")
     parser.add_argument("--data-root", type=Path, default=DATA_ROOT if DATA_ROOT.exists() else ROOT / "keras_png_slices_data")
@@ -170,7 +220,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--learning-rate", type=float, default=2e-4)
     parser.add_argument("--max-samples", type=int, default=512)
     parser.add_argument("--checkpoint-dir", type=Path, default=ROOT / "Temp" / "gan_oasis")
-    parser.add_argument("--sample-every", type=int, default=5, help="Save fixed-noise samples every N epochs")
+    parser.add_argument("--sample-every", type=int, default=1, help="Deprecated compatibility option; fixed-noise samples are saved every epoch")
+    parser.add_argument("--resume", type=Path, default=None, help="Resume generator, discriminator, optimizers, history, and fixed noise from a checkpoint")
     return parser.parse_args()
 
 
@@ -189,12 +240,25 @@ def main() -> None:
     args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
     fixed_noise = torch.randn(9, LATENT_DIM)
     history: list[tuple[int, float, float]] = []
-    for epoch in range(1, args.epochs + 1):
+    start_epoch = 1
+    if args.resume is not None:
+        if not args.resume.exists():
+            raise FileNotFoundError(f"Resume checkpoint not found: {args.resume}")
+        resumed_epoch, history, fixed_noise = load_training_checkpoint(
+            args.resume, generator, discriminator, opt_g, opt_d, device
+        )
+        start_epoch = resumed_epoch + 1
+        print(f"Resumed from {args.resume} at epoch {resumed_epoch}")
+
+    for epoch in range(start_epoch, args.epochs + 1):
         g_loss, d_loss = train_one_epoch(generator, discriminator, loader, opt_g, opt_d, device)
         history.append((epoch, g_loss, d_loss))
         print(f"Epoch {epoch:02d} | g_loss={g_loss:.4f} | d_loss={d_loss:.4f}")
-        if epoch % args.sample_every == 0 or epoch == args.epochs:
-            sample_images(generator, device, args.checkpoint_dir / f"samples_epoch_{epoch:03d}.png", fixed_noise)
+        checkpoint_path = save_training_checkpoint(
+            args.checkpoint_dir, epoch, generator, discriminator, opt_g, opt_d, fixed_noise, history
+        )
+        sample_images(generator, device, args.checkpoint_dir / f"samples_epoch_{epoch:03d}.png", fixed_noise)
+        print(f"Saved resumable checkpoint: {checkpoint_path}")
 
     torch.save(generator.state_dict(), args.checkpoint_dir / "generator.pt")
     torch.save(discriminator.state_dict(), args.checkpoint_dir / "discriminator.pt")

@@ -168,6 +168,11 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> tupl
     return float(scores.mean()), scores.astype(np.float32)
 
 
+def foreground_dsc_target_met(per_class_dice: np.ndarray, threshold: float = 0.9) -> bool:
+    """Return whether every required foreground class (1--3) strictly exceeds DSC threshold."""
+    return bool(np.all(per_class_dice[1:NUM_CLASSES] > threshold))
+
+
 def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, device: torch.device, scaler: torch.cuda.amp.GradScaler | None = None) -> float:
     model.train()
     running_loss = 0.0
@@ -236,7 +241,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--train-limit", type=int, default=None)
     parser.add_argument("--val-limit", type=int, default=None)
-    parser.add_argument("--test-limit", type=int, default=16)
+    parser.add_argument("--test-limit", type=int, default=None, help="Optional debugging cap; omit for the required full test set")
     parser.add_argument("--mixed-precision", action="store_true")
     parser.add_argument("--checkpoint", type=Path, default=ROOT / "Temp" / "unet_oasis_best.pt")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "Temp" / "part4_unet")
@@ -285,8 +290,10 @@ def main() -> None:
     test_dice, test_per_class_dice = evaluate(model, test_loader, device)
     print(f"Test Dice: {test_dice:.4f}")
     print("Test per-class Dice:", [round(float(x), 4) for x in test_per_class_dice])
-    if np.any(test_per_class_dice < 0.9):
-        print("WARNING: the assignment target (>0.9 DSC for every label) has not yet been met.")
+    foreground_dice = test_per_class_dice[1:NUM_CLASSES]
+    print("Required foreground (classes 1-3) mean DSC:", f"{float(foreground_dice.mean()):.4f}")
+    if not foreground_dsc_target_met(test_per_class_dice):
+        print("WARNING: the assignment target (>0.9 discrete DSC for each foreground class 1-3) has not yet been met.")
     if history:
         np.savetxt(args.output_dir / "training_history.csv", np.asarray(history), delimiter=",", header="epoch,train_loss,val_mean_dsc,dsc_class_0,dsc_class_1,dsc_class_2,dsc_class_3", comments="")
     np.savetxt(args.output_dir / "test_dsc_per_class.csv", test_per_class_dice[None, :], delimiter=",", header="class_0,class_1,class_2,class_3", comments="")
