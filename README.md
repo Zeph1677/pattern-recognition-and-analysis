@@ -1,217 +1,245 @@
-# COMP3710 Lab 2 – Brain MRI Segmentation (UNet)
+# COMP3710 Lab Demonstration 2
 
-Pattern Recognition | Lab Demonstration 2 | COMP3710
+Pattern Recognition | Lab 2 | University of Queensland
 
-This repository contains the practical work for **COMP3710 Lab Demonstration 2**. It now includes complete code for all four parts of the lab, plus English and Chinese Markdown write-ups. The centrepiece of this project is **Task 2 (UNet)** — a convolutional neural network for semantic segmentation of brain MRI slices from the **Preprocessed OASIS dataset**.
+This repository contains my implementation for **COMP3710 Lab Demonstration 2**.
+It is organized to match the official lab tasks and marking criteria from:
 
----
+- [txtFile/COMP3710_Lab_2_2026_v2.01.txt](txtFile/COMP3710_Lab_2_2026_v2.01.txt)
 
-## Table of Contents
+The project covers all four parts:
 
-- [Project Overview](#project-overview)
-- [Repository Structure](#repository-structure)
-- [Dataset](#dataset)
-- [Project Parts](#project-parts)
-  - [Part 1 – Discrete Fourier Transform](#part-1--discrete-fourier-transform)
-  - [Part 2 – Eigenfaces (PCA + Random Forest)](#part-2--eigenfaces-pca--random-forest)
-  - [Part 3 – CNNs](#part-3--cnns)
-  - [Part 4 – Recognition: UNet Brain MRI Segmentation](#part-4--recognition-unet-brain-mri-segmentation)
-- [Documentation](#documentation)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Results](#results)
-- [Contributing](#contributing)
-- [License](#license)
+1. Part 1: Discrete Fourier Transform (DFT)
+2. Part 2: Eigenfaces (PCA + Random Forest)
+3. Part 3: CNNs (LFW classifier + CIFAR-10 challenge)
+4. Part 4: Recognition tasks (VAE, UNet, GAN)
 
 ---
 
-## Project Overview
+## 1. Lab Requirement Mapping
 
-This lab is designed to introduce the basics of artificial intelligence frameworks (TensorFlow/PyTorch) built on the same linear-algebraic foundations as NumPy. The work is organised into four parts:
+### Part 1 (1 mark): DFT
 
-1. **Discrete Fourier Transform (DFT)** — reconstructing a square wave from its Fourier harmonics and comparing naive `O(N²)` DFT with the fast `O(N log N)` FFT.
-2. **Eigenfaces** — applying Principal Component Analysis (PCA) to human faces and classifying them with a Random Forest.
-3. **CNNs** — building a CNN classifier on the LFW face dataset and a fast CIFAR-10 ResNet-18 model.
-4. **Recognition (UNet)** — a UNet-based semantic segmentation network for brain MRI, the focus of this repository.
+Requirement summary:
+
+- Reconstruct square waves from odd harmonics.
+- Compare naive DFT vs FFT timing.
+- Re-implement core functions using a DL framework (PyTorch/TF) and compare speed.
+
+Repository mapping:
+
+- [Code/File/Part1.py](Code/File/Part1.py)
+- [Code/File/Part1_torch.py](Code/File/Part1_torch.py)
+- [Code/File/Part1.md](Code/File/Part1.md)
+
+### Part 2 (1 mark): Eigenfaces
+
+Requirement summary:
+
+- Build PCA/eigenfaces using LFW.
+- Plot eigenfaces and compactness (explained variance).
+- Train/evaluate a Random Forest classifier in PCA subspace.
+
+Repository mapping:
+
+- [Code/File/Part2.py](Code/File/Part2.py)
+- [Code/File/Part2.md](Code/File/Part2.md)
+
+### Part 3 (5 marks): CNNs
+
+Requirement summary:
+
+- 3.1: CNN for LFW with two 3x3 conv layers (32 filters each).
+- 3.2: Fast CIFAR-10 model (DAWNBench-style goals):
+  - >90% accuracy
+  - Demonstrable inference + one training epoch on Rangpur
+  - Optional stretch: ~94% with mixed precision and strong training efficiency
+
+Repository mapping:
+
+- [Code/Part 3/Part3_1.py](Code/Part%203/Part3_1.py)
+- [Code/Part 3/Part3_2.py](Code/Part%203/Part3_2.py)
+- [Code/Part 3/Part3.ipynb](Code/Part%203/Part3.ipynb)
+- [Code/Part 3/Part3.md](Code/Part%203/Part3.md)
+
+### Part 4 (up to 8 marks): Recognition
+
+Requirement summary:
+
+- 4.1: Git short course completion.
+- 4.2/4.4: Recognition tasks with progressive difficulty:
+  - Task 1 (VAE)
+  - Task 2 (UNet, categorical segmentation, target DSC > 0.9 per label)
+  - Task 3 (GAN, realistic brain generation)
+- 4.5: Good GitHub practices, documentation quality, and code quality.
+
+Repository mapping:
+
+- [Code/Part 4/Part4_L1_VAE.py](Code/Part%204/Part4_L1_VAE.py)
+- [Code/Part 4/Part4_L2_UNet.py](Code/Part%204/Part4_L2_UNet.py)
+- [Code/Part 4/Part4_L3_GAN.py](Code/Part%204/Part4_L3_GAN.py)
+- [Code/Part 4/Part4.ipynb](Code/Part%204/Part4.ipynb)
+- [Code/Part 4/Part4.md](Code/Part%204/Part4.md)
 
 ---
 
-## Repository Structure
+## 2. Repository Structure
 
-```
+```text
 COMP3710_Demo2/
-├── .gitignore                  # Ignores images, Temp/, and dataset archives
-├── README.md                   # This file
-├── COMP3710_Lab_2_2026.pdf     # The official lab specification
+├── README.md
+├── requirements.txt
 ├── Code/
-│   ├── Part1.py                # Part 1 – Discrete Fourier Transform
-│   └── ...                     # (Parts 2–4 scripts)
+│   ├── Part1.ipynb
+│   ├── Part2.ipynb
+│   ├── File/
+│   │   ├── Part1.py
+│   │   ├── Part1_torch.py
+│   │   ├── Part1.md
+│   │   ├── Part2.py
+│   │   └── Part2.md
+│   ├── Part 3/
+│   │   ├── Part3_1.py
+│   │   ├── Part3_2.py
+│   │   ├── Part3.ipynb
+│   │   └── Part3.md
+│   └── Part 4/
+│       ├── Part4_L1_VAE.py
+│       ├── Part4_L2_UNet.py
+│       ├── Part4_L3_GAN.py
+│       ├── Part4.ipynb
+│       └── Part4.md
+├── data/
+│   ├── cifar-10-batches-py/
+│   └── keras_png_slices_data/
 ├── txtFile/
-│   └── COMP3710_Lab_2_2026.txt # Plain-text copy of the lab spec
-├── Reports/
-│   ├── Part1.md                # English report for Part 1
-│   ├── Part2.md                # English report for Part 2
-│   ├── Part3.md                # English report for Part 3
-│   ├── Part4.md                # English report for Part 4
-│   └── COMP3710_Lab2_中文作业说明.md # Full Chinese lab write-up
-└── keras_png_slices_data/      # Extracted OASIS dataset (git-ignored)
-  ├── keras_png_slices_train/       # 9,664 input MRI slices
-  ├── keras_png_slices_seg_train/   # 9,664 segmentation masks
-  ├── keras_png_slices_validate/    # 1,120 validation slices
-  ├── keras_png_slices_seg_validate/ # 1,120 validation masks
-  ├── keras_png_slices_test/        # 544 test slices
-  └── keras_png_slices_seg_test/    # 544 test masks
+│   ├── COMP3710_Lab_2_2026.txt
+│   └── COMP3710_Lab_2_2026_v2.01.txt
+└── Temp/
 ```
 
-> The extracted dataset and the original archive are excluded from version control via `.gitignore` to keep the repository lightweight.
-
 ---
 
-## Dataset
+## 3. Setup
 
-The **Preprocessed OASIS dataset** is a collection of skull-stripped, preprocessed brain MRI slices from the Open Access Series of Imaging Studies (OASIS), pre-split for the COMP3710 course.
-
-- **Format:** 256 × 256 grayscale PNG slices (`case_XXX_slice_YY.nii.png`).
-- **Segmentation masks:** named with a `seg_` prefix (`seg_XXX_slice_YY.nii.png`) and paired to inputs by base name.
-- **Label encoding:** masks contain the integer-coded values `{0, 85, 170, 255}` which map linearly to four tissue classes `{0, 1, 2, 3}` (factor of `85`).
-
-| Split           | Image slices     | Segmentation masks |
-| --------------- | ---------------- | ------------------ |
-| Train           | 9,664            | 9,664              |
-| Validate        | 1,120            | 1,120              |
-| Test            | 544              | 544                |
-| **Total** | **11,328** | **11,328**   |
-
-### Preprocessing
-
-To prepare the data for a categorical (one-hot) segmentation network:
-
-1. **Normalise input** images from `[0, 255]` to `[0, 1]`.
-2. **Remap segmentation labels** from `{0, 85, 170, 255}` to `{0, 1, 2, 3}` by dividing by `85`.
-3. **One-hot encode** the labels into four channels (required for the categorical Dice loss / softmax output).
-
----
-
-## Project Parts
-
-### Part 1 – Discrete Fourier Transform
-
-`Code/Part1.py` implements a DFT demonstration:
-
-- Constructs a square wave and approximates it with an increasing number of Fourier harmonics.
-- Implements a naive `O(N²)` DFT and compares it against NumPy's fast FFT (`np.fft.fft`).
-- Times both implementations and visualises the resulting frequency spectrum, highlighting the odd harmonics of the square wave.
-
-**Key questions addressed:** how adding higher-order harmonics sharpens the reconstructed square wave, and why the FFT (`O(N log N)`) vastly outperforms the naive DFT (`O(N²)`).
-
-### Part 2 – Eigenfaces (PCA + Random Forest)
-
-Using the "Labeled Faces in the Wild" (LFW) dataset:
-
-- Computes a PCA basis via SVD on centred face data to extract **eigenfaces**.
-- Projects faces into the low-dimensional "face space".
-- Visualises the eigenfaces as a gallery and plots the variance explained (**compactness**).
-- Trains a **Random Forest** classifier on the projected features and reports a classification report.
-
-### Part 3 – CNNs
-
-- **3.1 CNN Classifier** — a CNN (two 3×3 conv layers with 32 filters each plus dense layers) to classify LFW faces, using the Adam optimiser and categorical cross-entropy.
-- **3.2 DAWNBench Challenge** — a fast CIFAR-10 classifier using a ResNet-18 style network, targeting >90% accuracy in a trainable time, optionally with mixed precision to reach 94%.
-
-### Part 4 – Recognition: UNet Brain MRI Segmentation
-
-The main contribution. A **UNet-style** convolutional network performs voxel-wise brain tissue segmentation on the OASIS dataset.
-
-- **Input:** `256 × 256 × 1` normalised MRI slice.
-- **Output:** `256 × 256 × 4` probability map (softmax), one channel per tissue class.
-- **Loss:** categorical cross-entropy, with **Dice coefficient** used as the segmentation metric.
-- **Architecture:** classic UNet with encoder/decoder blocks and skip connections to preserve spatial detail.
-- **Target:** achieve a Dice score (`DSC`) greater than `0.9` over all labels, validated on the test set, with segmentation overlays visualised to justify the scores.
-
-The implementation is in [Code/Part4.py](Code/Part4.py) and includes dataset pairing, one-hot mask handling, training, Dice evaluation, checkpointing, and inference visualisation.
-
----
-
-## Documentation
-
-- [作业完成指导（Guidance）](Code/作业完成指导.md) — how-to, thought-question answers & marking points for Parts 1–3 (Part 4 parked)
-- [Part 1 report](Code/Part1.md)
-- [Part 2 report](Code/Part2.md)
-
----
-
-## Installation
-
-Clone the repository and install the Python dependencies:
+Install dependencies:
 
 ```bash
-git clone https://github.com/Zeph1677/COMP3710_Demo2.git
-cd COMP3710_Demo2
 pip install -r requirements.txt
 ```
 
-**Core dependencies:** `numpy`, `matplotlib`, `Pillow`, `scikit-learn`, `torch`, `torchvision`.
+Main packages used:
 
-The current codebase is implemented in PyTorch for Parts 3 and 4, while Parts 1 and 2 use NumPy and scikit-learn.
+- numpy
+- matplotlib
+- scikit-learn
+- pillow
+- torch
+- torchvision
 
 ---
 
-## Usage
+## 4. Dataset Notes
 
-### Data Preparation
+### LFW (Parts 2 and 3.1)
 
-Ensure the OASIS dataset is extracted into the project root (or update the data paths in the segmentation scripts):
+- Loaded via `sklearn.datasets.fetch_lfw_people` in code.
 
-```text
-keras_png_slices_data/
-├── keras_png_slices_train/
-├── keras_png_slices_seg_train/
-├── keras_png_slices_validate/
-├── keras_png_slices_seg_validate/
-├── keras_png_slices_test/
-└── keras_png_slices_seg_test/
-```
+### CIFAR-10 (Part 3.2)
 
-### Running the scripts
+- Local path: [data/cifar-10-batches-py](data/cifar-10-batches-py)
+
+### OASIS MRI Slices (Part 4)
+
+- Local path: [data/keras_png_slices_data](data/keras_png_slices_data)
+- Typical split folders:
+  - `keras_png_slices_train` / `keras_png_slices_seg_train`
+  - `keras_png_slices_validate` / `keras_png_slices_seg_validate`
+  - `keras_png_slices_test` / `keras_png_slices_seg_test`
+
+For UNet segmentation, masks should be handled as categorical labels (one-hot target path in the training pipeline).
+
+---
+
+## 5. How To Run
+
+Run from project root.
+
+### Part 1
 
 ```bash
-# Part 1 – DFT demo
-python Code/Part1.py
+python Code/File/Part1.py
+python Code/File/Part1_torch.py
+```
 
-# Part 2 – Eigenfaces
-python Code/Part2.py
+### Part 2
 
-# Part 3 – CNNs
-python Code/Part3.py --mode all
+```bash
+python Code/File/Part2.py
+```
 
-# Part 4 – UNet segmentation
-python Code/Part4.py --epochs 10 --batch-size 8
+### Part 3
 
+```bash
+python "Code/Part 3/Part3_1.py"
+python "Code/Part 3/Part3_2.py"
+```
+
+### Part 4
+
+```bash
+python "Code/Part 4/Part4_L1_VAE.py"
+python "Code/Part 4/Part4_L2_UNet.py"
+python "Code/Part 4/Part4_L3_GAN.py"
 ```
 
 ---
 
-## Results
+## 6. Demonstration Checklist (Aligned to Lab Sheet)
 
-Quantitative metrics and qualitative outputs should be collected from the script runs on your local machine or lab environment:
+Before live demo, prepare:
 
-- Part 1: DFT vs FFT timing comparison and spectrum plots.
-- Part 2: Eigenface gallery, compactness plot, and classification report.
-- Part 3: LFW CNN metrics and CIFAR-10 ResNet-18 accuracy.
-- Part 4: Dice scores, checkpointed model, and segmentation overlays.
+1. Part 1 results:
+   - Harmonic reconstruction plots
+   - DFT vs FFT timing comparison
+   - DL tensor implementation timing comparison
+2. Part 2 results:
+   - Eigenface gallery
+   - Compactness curve
+   - Random Forest classification report
+3. Part 3 results:
+   - LFW CNN training/evaluation evidence
+   - CIFAR-10 accuracy evidence (>90% target)
+   - Ability to run inference and one training epoch on required compute environment
+4. Part 4 results:
+   - VAE manifold or latent visualization
+   - UNet segmentation with DSC evidence and sample visual outputs
+   - GAN generated image samples and training evidence
+5. Repository quality:
+   - Meaningful commit history
+   - Clear documentation
+   - Readable and structured code
 
 ---
 
-## Contributing
+## 7. Academic Integrity and AI Usage
 
-This project is part of a COMP3710 assessment. Contributions from collaborators are welcome but must follow the course's academic-integrity policy:
+This project may use AI tools as learning assistants, consistent with course policy.
 
-- Cite any external/AI-assisted code and web sources appropriately.
-- Use clear, meaningful commit messages.
-- Follow the style of existing code and keep documentation up to date.
+- External resources and AI-assisted ideas/code should be acknowledged when used.
+- During demonstration, all implementation choices must be explainable.
+- The author must be able to justify model design, training decisions, and results.
+
+---
+
+## 8. Notes
+
+- On Windows, quote paths containing spaces (for example, `Code/Part 3/...`).
+- [Temp](Temp) contains drafts and intermediate files; final evidence should come from stable scripts and reports.
+- For reproducibility, record key hyperparameters and random seeds when collecting final results.
 
 ---
 
 ## License
 
-This project is created for educational purposes as part of the COMP3710 Pattern Recognition course at The University of Queensland.
+Educational use only for COMP3710 coursework.
