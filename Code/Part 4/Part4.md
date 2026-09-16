@@ -45,7 +45,7 @@ python "Code/Part 4/Part4_L2_UNet.py" --data-root /path/to/keras_png_slices_data
 python "Code/Part 4/Part4_L2_UNet.py" --data-root /path/to/keras_png_slices_data --checkpoint Temp/part4_unet/best.pt --output-dir Temp/part4_unet_demo --inference-only
 
 # Task 3: GAN — inspect both intermediate and final fixed-noise samples
-python "Code/Part 4/Part4_L3_GAN.py" --batch-size 32 --epochs 100 --sample-every 5 --checkpoint-dir Temp/part4_gan
+python "Code/Part 4/Part4_L3_GAN.py" --batch-size 32 --epochs 100 --checkpoint-dir Temp/part4_gan
 ```
 
 ## Evidence to retain for the demonstration

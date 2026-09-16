@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -41,18 +40,6 @@ def select_device(preference: str = "auto") -> torch.device:
     if preference == "cuda":
         return torch.device("cuda")
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-
-@dataclass
-class VAEConfig:
-    image_size: int = 256
-    latent_dim: int = 64
-    batch_size: int = 16
-    epochs: int = 10
-    learning_rate: float = 1e-3
-    beta: float = 1.0
-    num_workers: int = 2
-    max_samples: int | None = 512
 
 
 def list_png_files(folder: Path) -> list[Path]:
@@ -257,7 +244,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--beta", type=float, default=1.0)
     parser.add_argument("--num-workers", type=int, default=2)
     parser.add_argument("--mixed-precision", action="store_true")
-    parser.add_argument("--max-samples", type=int, default=512)
+    parser.add_argument("--max-samples", type=int, default=None, help="Optional diagnostic cap; omit for full-split training")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "Temp" / "part4_vae")
     return parser.parse_args()
 

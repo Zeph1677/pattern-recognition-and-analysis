@@ -140,8 +140,9 @@ def multiclass_dice_loss(probabilities: torch.Tensor, target_one_hot: torch.Tens
     return 1.0 - soft_dice_score(probabilities, target_one_hot).mean()
 
 
-def categorical_cross_entropy(probabilities: torch.Tensor, target_one_hot: torch.Tensor, eps: float = 1e-7) -> torch.Tensor:
-    return -(target_one_hot * torch.log(probabilities.clamp(min=eps))).sum(dim=1).mean()
+def categorical_cross_entropy(logits: torch.Tensor, target_one_hot: torch.Tensor) -> torch.Tensor:
+    """Stable categorical cross-entropy from raw network logits."""
+    return torch.nn.functional.cross_entropy(logits, target_one_hot.argmax(dim=1))
 
 
 @torch.no_grad()
@@ -168,12 +169,12 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> tupl
     return float(scores.mean()), scores.astype(np.float32)
 
 
-def foreground_dsc_target_met(per_class_dice: np.ndarray, threshold: float = 0.9) -> bool:
-    """Return whether every required foreground class (1--3) strictly exceeds DSC threshold."""
-    return bool(np.all(per_class_dice[1:NUM_CLASSES] > threshold))
+def dsc_target_met(per_class_dice: np.ndarray, threshold: float = 0.9) -> bool:
+    """Return whether every categorical label strictly exceeds the lab DSC threshold."""
+    return bool(np.all(per_class_dice[:NUM_CLASSES] > threshold))
 
 
-def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, device: torch.device, scaler: torch.cuda.amp.GradScaler | None = None) -> float:
+def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, device: torch.device, scaler: torch.amp.GradScaler | None = None) -> float:
     model.train()
     running_loss = 0.0
     sample_count = 0
@@ -183,8 +184,9 @@ def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: torch.optim
         target_one_hot = target_one_hot.to(device)
         optimizer.zero_grad(set_to_none=True)
         with torch.amp.autocast(device_type=device.type, enabled=use_amp):
-            probabilities = torch.softmax(model(images), dim=1)
-            loss = categorical_cross_entropy(probabilities, target_one_hot) + multiclass_dice_loss(probabilities, target_one_hot)
+            logits = model(images)
+            probabilities = torch.softmax(logits, dim=1)
+            loss = categorical_cross_entropy(logits, target_one_hot) + multiclass_dice_loss(probabilities, target_one_hot)
         if scaler is not None and use_amp:
             scaler.scale(loss).backward()
             scaler.step(optimizer)
@@ -290,10 +292,9 @@ def main() -> None:
     test_dice, test_per_class_dice = evaluate(model, test_loader, device)
     print(f"Test Dice: {test_dice:.4f}")
     print("Test per-class Dice:", [round(float(x), 4) for x in test_per_class_dice])
-    foreground_dice = test_per_class_dice[1:NUM_CLASSES]
-    print("Required foreground (classes 1-3) mean DSC:", f"{float(foreground_dice.mean()):.4f}")
-    if not foreground_dsc_target_met(test_per_class_dice):
-        print("WARNING: the assignment target (>0.9 discrete DSC for each foreground class 1-3) has not yet been met.")
+    print("All-label mean DSC:", f"{float(test_per_class_dice.mean()):.4f}")
+    if not dsc_target_met(test_per_class_dice):
+        print("WARNING: the assignment target (>0.9 discrete DSC for every categorical label) has not yet been met.")
     if history:
         np.savetxt(args.output_dir / "training_history.csv", np.asarray(history), delimiter=",", header="epoch,train_loss,val_mean_dsc,dsc_class_0,dsc_class_1,dsc_class_2,dsc_class_3", comments="")
     np.savetxt(args.output_dir / "test_dsc_per_class.csv", test_per_class_dice[None, :], delimiter=",", header="class_0,class_1,class_2,class_3", comments="")
