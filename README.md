@@ -51,15 +51,16 @@ Requirement summary:
 
 - 3.1: CNN for LFW with two 3x3 conv layers (32 filters each).
 - 3.2: Fast CIFAR-10 model (DAWNBench-style goals):
-  - >90% accuracy
+  - > 90% accuracy
+    >
   - Demonstrable inference + one training epoch on Rangpur
   - Optional stretch: ~94% with mixed precision and strong training efficiency
 
 Repository mapping:
 
-- [Code/Part 3/Part3_1.py](Code/Part%203/Part3_1.py)
-- [Code/Part 3/Part3_2.py](Code/Part%203/Part3_2.py)
-- [Code/Part 3/Part3.md](Code/Part%203/Part3.md)
+- [Code/Part 3/Part3_1.py](<Code/Part%203/Part3_1.py>)
+- [Code/Part 3/Part3_2.py](<Code/Part%203/Part3_2.py>)
+- [Code/Part 3/Part3.md](<Code/Part%203/Part3.md>)
 
 Current-source Rangpur result (job 592887, NVIDIA A100-PCIE-40GB): the
 80-epoch, mixed-precision ResNet-18 used channels-last tensors and
@@ -91,11 +92,11 @@ Requirement summary:
 
 Repository mapping:
 
-- [Code/Part 4/Part4_L1_VAE.py](Code/Part%204/Part4_L1_VAE.py)
-- [Code/Part 4/Part4_L2_UNet.py](Code/Part%204/Part4_L2_UNet.py)
-- [Code/Part 4/Part4_L3_GAN.py](Code/Part%204/Part4_L3_GAN.py)
-- [Code/Part 4/Part4.ipynb](Code/Part%204/Part4.ipynb)
-- [Code/Part 4/Part4.md](Code/Part%204/Part4.md)
+- [Code/Part 4/Part4_L1_VAE.py](<Code/Part%204/Part4_L1_VAE.py>)
+- [Code/Part 4/Part4_L2_UNet.py](<Code/Part%204/Part4_L2_UNet.py>)
+- [Code/Part 4/Part4_L3_GAN.py](<Code/Part%204/Part4_L3_GAN.py>)
+- [Code/Part 4/Part4.ipynb](<Code/Part%204/Part4.ipynb>)
+- [Code/Part 4/Part4.md](<Code/Part%204/Part4.md>)
 
 Rangpur evidence is retained under [`Log/p4_job`](Log/p4_job). Job 592041
 retains VAE reconstructions, loss history, a best checkpoint, a PCA
@@ -245,6 +246,35 @@ sacct -j <job-id> --format=JobID,JobName,State,ExitCode,Elapsed,NodeList
 tail -n 60 p3_fast_<job-id>.out
 tail -n 60 p4_<job-id>.out
 ```
+
+For a live summary of your jobs, the running jobs in `comp3710`, the number of
+running and pending jobs, and Slurm's estimated start times, use:
+
+```bash
+watch -n 10 '
+echo "===== My jobs ====="
+squeue --me
+
+echo
+echo "===== Running jobs in comp3710 ====="
+squeue -p comp3710 -t R -o "%.18i %.12j %.10u %.2t %.10M %.3D %N"
+
+echo
+echo -n "Running comp3710 jobs: "
+squeue -h -p comp3710 -t R | wc -l
+
+echo -n "Pending comp3710 jobs: "
+squeue -h -p comp3710 -t PD | wc -l
+
+echo
+echo "===== Estimated start times for my jobs ====="
+squeue --start --me
+'
+```
+
+This refreshes every 10 seconds; press `Ctrl+C` to stop it. `R` means running
+and `PD` means pending. The counts are job counts rather than a guaranteed GPU
+count, and estimated start times can change as the scheduler state changes.
 
 `PD (Priority)` means the job is waiting for scheduler priority; it is not a
 Python failure. `R` means running. Treat a run as completed only when `sacct`
