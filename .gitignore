@@ -9,3 +9,6 @@ keras_png_slices_data*
 __pycache__/
 checkpoints/
 data/
+
+.vscode/
+.pytest_cache/
