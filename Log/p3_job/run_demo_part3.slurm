@@ -17,7 +17,7 @@ conda activate torch
 
 echo "Job: $SLURM_JOB_ID"
 echo "Host: $(hostname)"
-nvidia-smi
+#nvidia-smi
 
 python -u Part3/Part3_2.py \
   --mode rangpur-demo \
