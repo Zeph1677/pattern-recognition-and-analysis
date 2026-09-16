@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import sys
 from pathlib import Path
@@ -47,3 +48,32 @@ def test_vae_defaults_to_full_training_split(monkeypatch) -> None:
     monkeypatch.setattr(sys, "argv", ["Part4_L1_VAE.py"])
 
     assert vae.parse_args().max_samples is None
+
+
+def test_vae_script_runs_main_and_writes_latent_manifold() -> None:
+    """The Slurm entry point must train and emit both required VAE visualisations."""
+    tree = ast.parse(VAE_PATH.read_text(encoding="utf-8"))
+    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
+    call_names = {
+        node.func.id
+        for node in calls
+        if isinstance(node.func, ast.Name)
+    }
+    has_main_guard = any(
+        isinstance(node, ast.If)
+        and isinstance(node.test, ast.Compare)
+        and isinstance(node.test.left, ast.Name)
+        and node.test.left.id == "__name__"
+        and any(
+            isinstance(statement, ast.Expr)
+            and isinstance(statement.value, ast.Call)
+            and isinstance(statement.value.func, ast.Name)
+            and statement.value.func.id == "main"
+            for statement in node.body
+        )
+        for node in ast.walk(tree)
+    )
+
+    assert "visualize_reconstructions" in call_names
+    assert "visualize_manifold" in call_names
+    assert has_main_guard

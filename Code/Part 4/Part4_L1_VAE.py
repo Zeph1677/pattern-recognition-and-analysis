@@ -296,4 +296,8 @@ def main() -> None:
     print(f"Test loss: {test_loss:.4f}")
     np.savetxt(args.output_dir / "loss_history.csv", np.asarray(history), delimiter=",", header="epoch,train_loss,val_loss", comments="")
     visualize_reconstructions(model, test_loader, device, args.output_dir / "reconstructions.png")
-    vis
+    visualize_manifold(model, test_loader, device, args.output_dir / "latent_manifold.png")
+
+
+if __name__ == "__main__":
+    main()
