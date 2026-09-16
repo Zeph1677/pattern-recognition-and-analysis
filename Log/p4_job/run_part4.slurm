@@ -1,19 +1,19 @@
 #!/bin/bash
 # COMP3710 Demonstration 2, Part 4: VAE, categorical UNet, and 2D GAN.
-#SBATCH --job-name=part4-full
+#SBATCH --job-name=p4-full
 #SBATCH --partition=comp3710
 #SBATCH --account=comp3710
 #SBATCH --gres=gpu:a100:1
 #SBATCH --cpus-per-task=4
 #SBATCH --time=12:00:00
-#SBATCH --output=part4_%j.out
-#SBATCH --error=part4_%j.err
+#SBATCH --output=p4_%j.out
+#SBATCH --error=p4_%j.err
 
 set -euo pipefail
 
 readonly PROJECT_DIR="$HOME/demo2"
 readonly DATA_ROOT="/home/groups/comp3710/OASIS"
-readonly OUTPUT_ROOT="$PROJECT_DIR/part4_${SLURM_JOB_ID}"
+readonly OUTPUT_ROOT="$PROJECT_DIR/Temp/${SLURM_JOB_ID}"
 
 cd "$PROJECT_DIR"
 source "$HOME/miniconda3/bin/activate"

@@ -1,14 +1,15 @@
 #!/bin/bash
 # Full COMP3710 Part 3.2 A100 training run. Submit from ~/demo2 with:
-#   sbatch Part3/run_part3_2_full.slurm
-#SBATCH --job-name=part3-fast80
+#   sbatch Part3/run_part3_full.slurm
+#SBATCH --job-name=p3-fast
 #SBATCH --partition=comp3710
 #SBATCH --account=comp3710
 #SBATCH --gres=gpu:a100:1
 #SBATCH --cpus-per-task=8
 #SBATCH --time=00:15:00
-#SBATCH --output=part3_fast80_%j.out
-#SBATCH --error=part3_fast80_%j.err
+
+#SBATCH --output=p3_fast_%j.out
+#SBATCH --error=p3_fast_%j.err
 
 set -euo pipefail
 
