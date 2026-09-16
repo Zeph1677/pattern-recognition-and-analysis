@@ -1,17 +1,27 @@
 # Part 4 — Recognition: compliance report and demonstration guide
 
-## Scope and honest completion status
+## Scope and evidence status
 
-Part 4 is worth 8 marks: 1 mark for the Advanced Git short course and 7 marks for the recognition tasks and engineering quality. The three scripts in this directory implement all three available task levels using the preprocessed OASIS MRI slice dataset. They do **not** prove a result until they have been trained on the Rangpur data and their generated files have been retained. This report deliberately contains no invented DSC, loss, time, or image-quality claims.
+Part 4 is worth 8 marks: 1 mark for the Advanced Git short course and 7 marks for the recognition tasks and engineering quality. The three scripts in this directory implement all three available task levels using the preprocessed OASIS MRI slice dataset. Claims below distinguish retained execution evidence from items that require the student's own external proof or instructor visual judgment.
 
-| Lab requirement | Repository evidence | Status before training |
+| Lab requirement | Repository evidence | Verified status |
 | --- | --- | --- |
 | Git course (1 mark) | This must be evidenced by the student's edX completion record. | External evidence required |
-| GitHub project and meaningful commits | Repository has source control and this document; the student must push it to their own GitHub account and be ready to log in during the demonstration. | Student action required |
-| Task 1: VAE reconstruction and manifold | `Part4_L1_VAE.py` saves reconstructions, loss history, best checkpoint and a PCA projection of test posterior means. | Ready to run |
-| Task 2: categorical UNet, DSC > 0.9 for every label, test inference | `Part4_L2_UNet.py` creates one-hot masks, emits four logits, computes dataset-level hard DSC after argmax, saves test DSC and prediction images. | Ready to train and verify |
-| Task 3: realistic OASIS GAN and training evidence | `Part4_L3_GAN.py` saves fixed-noise samples throughout training, loss history, curve and checkpoints. | Ready to train and assess visually |
-| Engineering quality | Deterministic seed setup, command-line configuration, checkpoints, CSV metrics and image artefacts are included. | Ready to review |
+| GitHub project and meaningful commits | Repository has source control and retained execution evidence; the student must be ready to show their GitHub account. | Student demonstration required |
+| Task 1: VAE reconstruction and manifold | Job 592041 retained `reconstructions.png`, `latent_manifold.png`, loss history and `vae_oasis_best.pt`. | Execution evidence retained |
+| Task 2: categorical UNet, DSC > 0.9 for every label, test inference | Job 592041 retained test predictions and DSC `0.9993 / 0.9648 / 0.9648 / 0.9786`. | Quantitative target met |
+| Task 3: realistic OASIS GAN and training evidence | Job 592431 completed 100 epochs and retained fixed-noise samples, loss curve and checkpoints. | Training evidence retained; realism requires visual assessment |
+| Engineering quality | Deterministic seed setup, command-line configuration, checkpoints, CSV metrics and image artefacts are included. | Evidence paths documented |
+
+## Verified Rangpur execution evidence
+
+Jobs 592041 and 592431 ran on NVIDIA A100-PCIE-40GB GPUs and their retained stderr files are empty. Job 592041 retains the VAE and UNet artefacts below `Log/p4_job/p4_592041/Temp/`; job 592431 ends after GAN epoch 100 with `Completed` and retains GAN artefacts below `Log/p4_job/p4_592431/Temp/`.
+
+- VAE: `Log/p4_job/p4_592041/Temp/vae/reconstructions.png`, `latent_manifold.png`, `loss_history.csv`, and `vae_oasis_best.pt`.
+- UNet: `Log/p4_job/p4_592041/Temp/unet/test_dsc_per_class.csv` and `test_predictions.png`. The CSV records hard full-test DSC values `0.9993`, `0.9648`, `0.9648`, and `0.9786` for classes 0–3 respectively.
+- GAN: `Log/p4_job/p4_592431/Temp/gan/samples_epoch_*.png`, `loss_curve.png`, and milestone/resumable checkpoints. These prove training and preserve material for demonstration, but do not establish anatomical realism or diversity without an instructor-visible inspection of samples from multiple epochs.
+
+The Advanced Git short course is separate from the repository. The student must retain and show the edX completion record; no source file or commit can substitute for that evidence.
 
 ## Dataset layout
 

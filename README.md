@@ -62,18 +62,22 @@ Repository mapping:
 - [Code/Part 3/Part3.ipynb](Code/Part%203/Part3.ipynb)
 - [Code/Part 3/Part3.md](Code/Part%203/Part3.md)
 
-Verified Rangpur result (job 591959, NVIDIA A100-PCIE-40GB): the 100-epoch,
-mixed-precision ResNet-18 run used channels-last tensors and `torch.compile`.
-The validation-selected checkpoint (epoch 100) obtained **94.64%** accuracy
-and **0.2096** loss on the held-out 10,000-image CIFAR-10 test set. Total
-training time was **472.6 s** and full-test inference took **1.3 s**. This
-exceeds the >90% target, but it does not meet a 360-second training-time
-target. The complete job output is retained at
-[tests/rangpur_part3/logs/part3_fast_591959.out](tests/rangpur_part3/logs/part3_fast_591959.out).
+Current-source Rangpur result (job 592887, NVIDIA A100-PCIE-40GB): the
+80-epoch, mixed-precision ResNet-18 used channels-last tensors and
+`torch.compile`. Its startup provenance records the same SHA-256 as the local
+`Part3_2.py` source (`fc1ff61cd578d462c7a225a6d597dccd104cab00dbff818d32e047e4104d38d4`).
+The validation-selected checkpoint (epoch 80) obtained **94.16%** accuracy and
+**0.2241** loss on the held-out 10,000-image CIFAR-10 test set. Training took
+**331.1 s** and full-test inference took **2.7 s**, meeting the 94% / 360 s
+challenge on that A100 configuration. The captured output is
+[p3_592887_fast.out](Log/p3_job/p3_592887_fast.out). Retain the corresponding
+Slurm `sacct` result and stderr record with the output when preparing the final
+demonstration evidence.
 
-The earlier job 591718 reached 94.74% test accuracy in 646.3 s under a
-different run. It is retained as supporting evidence rather than used as the
-headline result.
+Part 3.1 also has a retained 50-epoch LFW result: best validation accuracy
+**91.24%** and held-out test accuracy **89.44%**, exceeding the Part 2 63.0%
+baseline. Its checkpoint, JSONL metrics, and classification report are under
+[`checkpoints/part3_1`](checkpoints/part3_1).
 
 ### Part 4 (up to 8 marks): Recognition
 
@@ -94,10 +98,16 @@ Repository mapping:
 - [Code/Part 4/Part4.ipynb](Code/Part%204/Part4.ipynb)
 - [Code/Part 4/Part4.md](Code/Part%204/Part4.md)
 
-Historic Rangpur results are not retained in this repository. A fresh Slurm
-submission is required before reporting current metrics. The UNet criterion is
-strictly greater than 0.9 hard DSC for every categorical label; GAN realism and
-anatomical diversity require visual assessment, not an inference from loss.
+Rangpur evidence is retained under [`Log/p4_job`](Log/p4_job). Job 592041
+retains VAE reconstructions, loss history, a best checkpoint, a PCA
+latent-manifold figure, and UNet prediction/DSC artefacts. The categorical
+UNet's held-out per-class DSC values were
+were **0.9993 / 0.9648 / 0.9648 / 0.9786**, each strictly greater than 0.9.
+Job 592431 completed GAN training through epoch 100 and retains fixed-noise
+samples, checkpoints, and a loss curve. These facts establish execution and quantitative UNet performance;
+GAN realism and anatomical diversity still require visual assessment of the
+saved samples. The Advanced Git short-course completion record remains an
+external demonstration requirement and is not replaced by repository commits.
 
 ---
 
