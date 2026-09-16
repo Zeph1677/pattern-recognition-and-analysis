@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 import torch
@@ -41,3 +42,17 @@ def test_training_cli_keeps_part_3_1_evidence_beneath_output_directory(tmp_path:
     assert args.save_best_model == output_dir / "lfw_cnn_best.pt"
     assert args.metrics_file == output_dir / "lfw_cnn_metrics.jsonl"
     assert args.report_file == output_dir / "lfw_cnn_classification_report.txt"
+
+
+def test_lfw_metrics_are_appended_as_jsonl(tmp_path: Path) -> None:
+    """Per-epoch evidence remains machine-readable without overwriting prior records."""
+    metrics_file = tmp_path / "metrics" / "lfw.jsonl"
+
+    part3_1.append_metrics(metrics_file, {"epoch": 1, "validation_accuracy": 0.7})
+    part3_1.append_metrics(metrics_file, {"event": "final_test", "test_accuracy": 0.8})
+
+    records = [json.loads(line) for line in metrics_file.read_text(encoding="utf-8").splitlines()]
+    assert records == [
+        {"epoch": 1, "validation_accuracy": 0.7},
+        {"event": "final_test", "test_accuracy": 0.8},
+    ]
