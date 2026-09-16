@@ -23,4 +23,5 @@ python -u Part3/Part3_2.py \
   --mode rangpur-demo \
   --mixed-precision \
   --num-workers "$SLURM_CPUS_PER_TASK" \
-  --data-dir "$PWD/data"
+  --data-dir "$PWD/data" \
+  --output-dir "$PWD/Temp/p3_demo_$SLURM_JOB_ID"
