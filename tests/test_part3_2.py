@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 
@@ -13,6 +14,17 @@ MODULE_SPEC = importlib.util.spec_from_file_location("part3_2", MODULE_PATH)
 assert MODULE_SPEC is not None and MODULE_SPEC.loader is not None
 part3_2 = importlib.util.module_from_spec(MODULE_SPEC)
 MODULE_SPEC.loader.exec_module(part3_2)
+
+
+def test_run_provenance_identifies_exact_training_source() -> None:
+    """Cluster metrics can be tied to the precise local Part 3.2 source file."""
+    provenance = part3_2.collect_run_provenance(torch.device("cpu"))
+
+    expected_hash = hashlib.sha256(MODULE_PATH.read_bytes()).hexdigest()
+    assert provenance["script_path"] == str(MODULE_PATH.resolve())
+    assert provenance["script_sha256"] == expected_hash
+    assert provenance["device"] == "cpu"
+    assert provenance["gpu_name"] is None
 
 
 def test_training_cli_exposes_validation_checkpoint_and_metrics_controls(tmp_path: Path) -> None:

@@ -7,9 +7,11 @@ network is implemented below rather than imported from torchvision.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import random
+import subprocess
 import time
 from pathlib import Path
 
@@ -48,6 +50,28 @@ def configure_cuda(device: torch.device) -> None:
         torch.backends.cudnn.benchmark = True
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
+
+
+def collect_run_provenance(device: torch.device) -> dict[str, str | None]:
+    """Identify the exact source and runtime that produced a training artifact."""
+    script_path = Path(__file__).resolve()
+    try:
+        git_revision = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=REPOSITORY_ROOT, check=True,
+            capture_output=True, text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        git_revision = None
+    return {
+        "script_path": str(script_path),
+        "script_sha256": hashlib.sha256(script_path.read_bytes()).hexdigest(),
+        "git_revision": git_revision,
+        "working_directory": str(Path.cwd().resolve()),
+        "device": str(device),
+        "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
+        "torch_version": torch.__version__,
+        "cuda_version": torch.version.cuda,
+    }
 
 
 def unwrap_model(model: nn.Module) -> nn.Module:
@@ -279,7 +303,7 @@ def load_model_weights(model: nn.Module, path: Path, device: torch.device) -> di
     return checkpoint
 
 
-def append_metrics(path: Path, metrics: dict[str, float | int | str | None]) -> None:
+def append_metrics(path: Path, metrics: dict[str, object]) -> None:
     """Append one machine-readable record without losing earlier epoch results."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
@@ -292,6 +316,27 @@ def should_persist_epoch(epoch: int, total_epochs: int, every: int) -> bool:
 
 
 def run_training(args: argparse.Namespace, device: torch.device, one_epoch_only: bool = False) -> None:
+    provenance = collect_run_provenance(device)
+    provenance.update(
+        {
+            "event": "run_start",
+            "mode": args.mode,
+            "epochs_requested": args.epochs,
+            "batch_size": args.batch_size,
+            "learning_rate": args.learning_rate,
+            "warmup_epochs": args.warmup_epochs,
+            "mixed_precision_requested": args.mixed_precision,
+            "channels_last_requested": args.channels_last,
+            "compile_model_requested": args.compile_model,
+            "validation_size": args.validation_size,
+            "seed": args.seed,
+        }
+    )
+    append_metrics(args.metrics_file, provenance)
+    print("Run provenance:")
+    for key, value in provenance.items():
+        if key != "event":
+            print(f"  {key}: {value}")
     train_loader, validation_loader, test_loader = build_loaders(
         args.data_dir, args.batch_size, args.num_workers, args.download, args.validation_size, args.seed,
     )
