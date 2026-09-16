@@ -15,17 +15,20 @@ def notebook_source(path: Path) -> str:
 
 
 def test_part1_notebook_uses_current_script_and_required_harmonics() -> None:
-    """The live notebook demonstrates the maintained Part 1 source and 20/50-term comparison."""
+    """The live notebook embeds the NumPy and PyTorch implementations and the 20/50-term comparison."""
     source = notebook_source(ROOT / "Code" / "Part1.ipynb")
 
-    assert 'runpy.run_path("File/Part1.py", run_name="__main__")' in source
     assert "1 / 3 / 5 / 20 / 50" in source
+    assert "def naive_dft(signal: np.ndarray)" in source
+    assert "def naive_dft(x: torch.Tensor)" in source
+    assert "def run_benchmark()" in source
 
 
 def test_part2_notebook_uses_current_eigenfaces_script() -> None:
-    """The live notebook delegates PCA, compactness, and Random Forest work to the maintained source."""
+    """The live notebook embeds the maintained PCA, compactness, and Random Forest implementation."""
     source = notebook_source(ROOT / "Code" / "Part2.ipynb")
 
-    assert 'runpy.run_path("File/Part2.py", run_name="__main__")' in source
     assert "150 eigenfaces" in source
     assert "Random Forest" in source
+    assert "RandomForestClassifier" in source
+    assert "np.linalg.svd(X_train_centered" in source
