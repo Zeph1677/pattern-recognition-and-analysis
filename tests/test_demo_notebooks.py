@@ -15,20 +15,22 @@ def notebook_source(path: Path) -> str:
 
 
 def test_part1_notebook_uses_current_script_and_required_harmonics() -> None:
-    """The live notebook embeds the NumPy and PyTorch implementations and the 20/50-term comparison."""
+    """The notebook embeds the required Fourier implementations and answers the timing prompt."""
     source = notebook_source(ROOT / "Code" / "Part1.ipynb")
 
-    assert "1 / 3 / 5 / 20 / 50" in source
+    assert "HARMONIC_COUNTS = (1, 3, 5, 20, 50)" in source
     assert "def naive_dft(signal: np.ndarray)" in source
     assert "def naive_dft(x: torch.Tensor)" in source
     assert "def run_benchmark()" in source
+    assert "At N=1024, Torch FFT was fastest" in source
 
 
 def test_part2_notebook_uses_current_eigenfaces_script() -> None:
-    """The live notebook embeds the maintained PCA, compactness, and Random Forest implementation."""
+    """The notebook embeds the maintained PCA/RF pipeline and matches its saved result."""
     source = notebook_source(ROOT / "Code" / "Part2.ipynb")
 
-    assert "150 eigenfaces" in source
+    assert "n_components = 150" in source
     assert "Random Forest" in source
     assert "RandomForestClassifier" in source
     assert "np.linalg.svd(X_train_centered" in source
+    assert "65.53% held-out test accuracy" in source
