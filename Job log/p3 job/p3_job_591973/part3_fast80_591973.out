@@ -1,0 +1,93 @@
+Job: 591973
+Host: a100-9
+NVIDIA A100-PCIE-40GB
+
+=== COMP3710 Part 3.2: Appendix-B ResNet-18 ===
+Device: cuda | AMP: True | channels-last: True | compiled: True | Parameters: 11,173,962
+Train/validation/test examples: 45,000/5,000/10,000
+Schedule: 80 epoch(s), LR 0.04000 -> 0.80000 -> 0.00400, warm-up 15 epoch(s)
+Epoch 01/80 | train loss 1.8486 | train acc 0.3298 | validation acc not run | lr 0.089515 | 72.1s
+Epoch 02/80 | train loss 1.3391 | train acc 0.5145 | validation acc not run | lr 0.140182 | 3.0s
+Epoch 03/80 | train loss 1.1260 | train acc 0.5967 | validation acc not run | lr 0.190848 | 2.9s
+Epoch 04/80 | train loss 0.9101 | train acc 0.6761 | validation acc not run | lr 0.241515 | 2.8s
+Epoch 05/80 | train loss 0.7769 | train acc 0.7301 | validation acc 0.6482 | lr 0.292182 | 2.9s
+Epoch 06/80 | train loss 0.6817 | train acc 0.7623 | validation acc not run | lr 0.342848 | 3.0s
+Epoch 07/80 | train loss 0.6216 | train acc 0.7857 | validation acc not run | lr 0.393515 | 2.8s
+Epoch 08/80 | train loss 0.5716 | train acc 0.8021 | validation acc not run | lr 0.444182 | 2.9s
+Epoch 09/80 | train loss 0.5310 | train acc 0.8164 | validation acc not run | lr 0.494848 | 3.1s
+Epoch 10/80 | train loss 0.4992 | train acc 0.8278 | validation acc 0.7552 | lr 0.545515 | 2.9s
+Epoch 11/80 | train loss 0.4771 | train acc 0.8364 | validation acc not run | lr 0.596182 | 3.1s
+Epoch 12/80 | train loss 0.4659 | train acc 0.8395 | validation acc not run | lr 0.646848 | 3.0s
+Epoch 13/80 | train loss 0.4449 | train acc 0.8475 | validation acc not run | lr 0.697515 | 2.9s
+Epoch 14/80 | train loss 0.4466 | train acc 0.8471 | validation acc not run | lr 0.748182 | 2.8s
+Epoch 15/80 | train loss 0.4399 | train acc 0.8486 | validation acc 0.6992 | lr 0.798848 | 2.9s
+Epoch 16/80 | train loss 0.4311 | train acc 0.8524 | validation acc not run | lr 0.788028 | 2.8s
+Epoch 17/80 | train loss 0.4323 | train acc 0.8502 | validation acc not run | lr 0.775778 | 2.8s
+Epoch 18/80 | train loss 0.4039 | train acc 0.8620 | validation acc not run | lr 0.763527 | 2.9s
+Epoch 19/80 | train loss 0.3919 | train acc 0.8666 | validation acc not run | lr 0.751277 | 2.9s
+Epoch 20/80 | train loss 0.3838 | train acc 0.8676 | validation acc 0.6942 | lr 0.739026 | 2.9s
+Epoch 21/80 | train loss 0.3800 | train acc 0.8698 | validation acc not run | lr 0.726776 | 2.9s
+Epoch 22/80 | train loss 0.3715 | train acc 0.8744 | validation acc not run | lr 0.714525 | 2.9s
+Epoch 23/80 | train loss 0.3672 | train acc 0.8751 | validation acc not run | lr 0.702275 | 2.8s
+Epoch 24/80 | train loss 0.3618 | train acc 0.8761 | validation acc not run | lr 0.690024 | 2.8s
+Epoch 25/80 | train loss 0.3409 | train acc 0.8837 | validation acc 0.7652 | lr 0.677774 | 2.9s
+Epoch 26/80 | train loss 0.3378 | train acc 0.8844 | validation acc not run | lr 0.665524 | 3.0s
+Epoch 27/80 | train loss 0.3412 | train acc 0.8833 | validation acc not run | lr 0.653273 | 2.9s
+Epoch 28/80 | train loss 0.3275 | train acc 0.8872 | validation acc not run | lr 0.641023 | 2.8s
+Epoch 29/80 | train loss 0.3185 | train acc 0.8916 | validation acc not run | lr 0.628772 | 2.9s
+Epoch 30/80 | train loss 0.3210 | train acc 0.8895 | validation acc 0.8200 | lr 0.616522 | 3.0s
+Epoch 31/80 | train loss 0.3105 | train acc 0.8922 | validation acc not run | lr 0.604271 | 3.0s
+Epoch 32/80 | train loss 0.3026 | train acc 0.8970 | validation acc not run | lr 0.592021 | 3.0s
+Epoch 33/80 | train loss 0.2998 | train acc 0.8964 | validation acc not run | lr 0.579771 | 2.9s
+Epoch 34/80 | train loss 0.2830 | train acc 0.9038 | validation acc not run | lr 0.567520 | 2.9s
+Epoch 35/80 | train loss 0.2794 | train acc 0.9047 | validation acc 0.7720 | lr 0.555270 | 2.9s
+Epoch 36/80 | train loss 0.2783 | train acc 0.9038 | validation acc not run | lr 0.543019 | 2.9s
+Epoch 37/80 | train loss 0.2754 | train acc 0.9060 | validation acc not run | lr 0.530769 | 2.8s
+Epoch 38/80 | train loss 0.2737 | train acc 0.9051 | validation acc not run | lr 0.518518 | 2.8s
+Epoch 39/80 | train loss 0.2544 | train acc 0.9120 | validation acc not run | lr 0.506268 | 2.9s
+Epoch 40/80 | train loss 0.2575 | train acc 0.9108 | validation acc 0.7968 | lr 0.494017 | 2.8s
+Epoch 41/80 | train loss 0.2515 | train acc 0.9138 | validation acc not run | lr 0.481767 | 3.0s
+Epoch 42/80 | train loss 0.2418 | train acc 0.9160 | validation acc not run | lr 0.469517 | 2.9s
+Epoch 43/80 | train loss 0.2455 | train acc 0.9165 | validation acc not run | lr 0.457266 | 3.0s
+Epoch 44/80 | train loss 0.2377 | train acc 0.9170 | validation acc not run | lr 0.445016 | 2.8s
+Epoch 45/80 | train loss 0.2361 | train acc 0.9187 | validation acc 0.8324 | lr 0.432765 | 2.9s
+Epoch 46/80 | train loss 0.2191 | train acc 0.9245 | validation acc not run | lr 0.420515 | 2.9s
+Epoch 47/80 | train loss 0.2032 | train acc 0.9293 | validation acc not run | lr 0.408264 | 2.9s
+Epoch 48/80 | train loss 0.2121 | train acc 0.9261 | validation acc not run | lr 0.396014 | 2.9s
+Epoch 49/80 | train loss 0.2121 | train acc 0.9267 | validation acc not run | lr 0.383764 | 2.9s
+Epoch 50/80 | train loss 0.2033 | train acc 0.9311 | validation acc 0.8612 | lr 0.371513 | 2.8s
+Epoch 51/80 | train loss 0.1928 | train acc 0.9331 | validation acc not run | lr 0.359263 | 3.0s
+Epoch 52/80 | train loss 0.1813 | train acc 0.9368 | validation acc not run | lr 0.347012 | 2.9s
+Epoch 53/80 | train loss 0.1771 | train acc 0.9393 | validation acc not run | lr 0.334762 | 2.9s
+Epoch 54/80 | train loss 0.1741 | train acc 0.9395 | validation acc not run | lr 0.322511 | 2.8s
+Epoch 55/80 | train loss 0.1627 | train acc 0.9452 | validation acc 0.8778 | lr 0.310261 | 3.0s
+Epoch 56/80 | train loss 0.1582 | train acc 0.9459 | validation acc not run | lr 0.298010 | 2.9s
+Epoch 57/80 | train loss 0.1539 | train acc 0.9467 | validation acc not run | lr 0.285760 | 2.9s
+Epoch 58/80 | train loss 0.1410 | train acc 0.9512 | validation acc not run | lr 0.273510 | 2.9s
+Epoch 59/80 | train loss 0.1380 | train acc 0.9528 | validation acc not run | lr 0.261259 | 2.9s
+Epoch 60/80 | train loss 0.1303 | train acc 0.9555 | validation acc 0.8814 | lr 0.249009 | 2.9s
+Epoch 61/80 | train loss 0.1289 | train acc 0.9554 | validation acc not run | lr 0.236758 | 3.0s
+Epoch 62/80 | train loss 0.1137 | train acc 0.9616 | validation acc not run | lr 0.224508 | 2.9s
+Epoch 63/80 | train loss 0.1114 | train acc 0.9606 | validation acc not run | lr 0.212257 | 2.9s
+Epoch 64/80 | train loss 0.1039 | train acc 0.9633 | validation acc not run | lr 0.200007 | 3.0s
+Epoch 65/80 | train loss 0.0919 | train acc 0.9686 | validation acc 0.8910 | lr 0.187757 | 2.9s
+Epoch 66/80 | train loss 0.0815 | train acc 0.9721 | validation acc not run | lr 0.175506 | 3.0s
+Epoch 67/80 | train loss 0.0765 | train acc 0.9734 | validation acc not run | lr 0.163256 | 2.9s
+Epoch 68/80 | train loss 0.0694 | train acc 0.9763 | validation acc not run | lr 0.151005 | 3.0s
+Epoch 69/80 | train loss 0.0596 | train acc 0.9803 | validation acc not run | lr 0.138755 | 3.0s
+Epoch 70/80 | train loss 0.0475 | train acc 0.9839 | validation acc 0.9250 | lr 0.126504 | 2.8s
+Epoch 71/80 | train loss 0.0441 | train acc 0.9858 | validation acc not run | lr 0.114254 | 2.9s
+Epoch 72/80 | train loss 0.0389 | train acc 0.9866 | validation acc not run | lr 0.102003 | 2.9s
+Epoch 73/80 | train loss 0.0276 | train acc 0.9910 | validation acc not run | lr 0.089753 | 2.9s
+Epoch 74/80 | train loss 0.0234 | train acc 0.9926 | validation acc not run | lr 0.077503 | 2.9s
+Epoch 75/80 | train loss 0.0161 | train acc 0.9952 | validation acc 0.9396 | lr 0.065252 | 2.8s
+Epoch 76/80 | train loss 0.0118 | train acc 0.9968 | validation acc not run | lr 0.053002 | 3.0s
+Epoch 77/80 | train loss 0.0087 | train acc 0.9978 | validation acc not run | lr 0.040751 | 3.0s
+Epoch 78/80 | train loss 0.0070 | train acc 0.9983 | validation acc not run | lr 0.028501 | 2.9s
+Epoch 79/80 | train loss 0.0048 | train acc 0.9991 | validation acc not run | lr 0.016250 | 3.0s
+Epoch 80/80 | train loss 0.0041 | train acc 0.9993 | validation acc 0.9450 | lr 0.004000 | 2.9s
+Final-epoch checkpoint saved to: /home/Student/s4910970/demo2/checkpoints/cifar10_resnet18_final.pt
+Evaluating validation-selected checkpoint from epoch 80: /home/Student/s4910970/demo2/checkpoints/cifar10_resnet18_best.pt
+Held-out test loss: 0.2262
+Held-out test accuracy: 0.9424 (94.24%)
+Training time: 346.1s | Full-test inference time: 1.3s
