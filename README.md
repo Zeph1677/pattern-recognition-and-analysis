@@ -59,7 +59,6 @@ Repository mapping:
 
 - [Code/Part 3/Part3_1.py](Code/Part%203/Part3_1.py)
 - [Code/Part 3/Part3_2.py](Code/Part%203/Part3_2.py)
-- [Code/Part 3/Part3.ipynb](Code/Part%203/Part3.ipynb)
 - [Code/Part 3/Part3.md](Code/Part%203/Part3.md)
 
 Current-source Rangpur result (job 592887, NVIDIA A100-PCIE-40GB): the
@@ -101,13 +100,14 @@ Repository mapping:
 Rangpur evidence is retained under [`Log/p4_job`](Log/p4_job). Job 592041
 retains VAE reconstructions, loss history, a best checkpoint, a PCA
 latent-manifold figure, and UNet prediction/DSC artefacts. The categorical
-UNet's held-out per-class DSC values were
-were **0.9993 / 0.9648 / 0.9648 / 0.9786**, each strictly greater than 0.9.
+UNet's held-out per-class DSC values were **0.9993 / 0.9648 / 0.9648 /
+0.9786**, each strictly greater than 0.9.
 Job 592431 completed GAN training through epoch 100 and retains fixed-noise
-samples, checkpoints, and a loss curve. These facts establish execution and quantitative UNet performance;
-GAN realism and anatomical diversity still require visual assessment of the
-saved samples. The Advanced Git short-course completion record remains an
-external demonstration requirement and is not replaced by repository commits.
+samples, checkpoints, and a loss curve. These records establish execution and
+quantitative UNet performance; GAN realism and anatomical diversity still
+require visual assessment of the saved samples. The Advanced Git short-course
+completion record remains an external demonstration requirement and is not
+replaced by repository commits.
 
 ---
 
@@ -129,7 +129,6 @@ COMP3710_Demo2/
 │   ├── Part 3/
 │   │   ├── Part3_1.py
 │   │   ├── Part3_2.py
-│   │   ├── Part3.ipynb
 │   │   └── Part3.md
 │   └── Part 4/
 │       ├── Part4_L1_VAE.py
@@ -167,7 +166,128 @@ Main packages used:
 
 ---
 
-## 4. Dataset Notes
+## 4. Rangpur HPC Guide
+
+The commands below use **Windows PowerShell** locally and **Bash** after
+logging in to Rangpur. Replace `<zID>` with your UQ account ID. The hostname,
+your home directory, queue availability, and job status are live
+infrastructure details: verify them at the time of use rather than relying on
+old job IDs or historical outputs.
+
+### 4.1 Log in and prepare the project directory
+
+Run this from PowerShell:
+
+```powershell
+ssh <zID>@rangpur.compute.eait.uq.edu.au
+```
+
+After the prompt changes to Rangpur, prepare the expected project layout and
+confirm the Python environment:
+
+```bash
+mkdir -p ~/demo2/{Part3,Part4,data,checkpoints,Temp}
+cd ~/demo2
+source ~/miniconda3/bin/activate
+conda activate torch
+python --version
+python -c "from sklearn.decomposition import PCA; print('scikit-learn: OK')"
+```
+
+`scikit-learn: OK` confirms that the Part 4 PCA dependency is available in the
+active `torch` environment. The shared OASIS dataset is expected at
+`/home/groups/comp3710/OASIS`; do not upload a duplicate unless course staff
+instruct otherwise.
+
+### 4.2 Upload source files and Slurm scripts
+
+Exit Rangpur with `exit`, then run these commands from the repository root in
+PowerShell. The quotes are required because the local directories contain
+spaces.
+
+```powershell
+$uqHost = '<zID>@rangpur.compute.eait.uq.edu.au'
+
+scp "Code/Part 3/Part3_2.py" "${uqHost}:~/demo2/Part3/"
+scp "Code/Part 4/Part4_L1_VAE.py" "${uqHost}:~/demo2/Part4/"
+scp "Code/Part 4/Part4_L2_UNet.py" "${uqHost}:~/demo2/Part4/"
+scp "Code/Part 4/Part4_L3_GAN.py" "${uqHost}:~/demo2/Part4/"
+scp "Log/p3_job/run_part3.slurm" "${uqHost}:~/demo2/"
+scp "Log/p4_job/run_part4.slurm" "${uqHost}:~/demo2/"
+```
+
+The retained scripts are working examples, not a substitute for checking the
+current course configuration. Inspect them on Rangpur before submission and
+adjust only settings that are authorised for the current assessment:
+
+```bash
+cd ~/demo2
+bash -n run_part3.slurm
+bash -n run_part4.slurm
+sed -n '1,220p' run_part3.slurm
+sed -n '1,260p' run_part4.slurm
+```
+
+### 4.3 Submit and monitor jobs
+
+Submit from `~/demo2` and retain the job ID printed by `sbatch`:
+
+```bash
+sbatch run_part3.slurm
+sbatch run_part4.slurm
+```
+
+Monitor only your own jobs:
+
+```bash
+squeue -u "$USER"
+sacct -j <job-id> --format=JobID,JobName,State,ExitCode,Elapsed,NodeList
+tail -n 60 p3_fast_<job-id>.out
+tail -n 60 p4_<job-id>.out
+```
+
+`PD (Priority)` means the job is waiting for scheduler priority; it is not a
+Python failure. `R` means running. Treat a run as completed only when `sacct`
+reports `COMPLETED` with `ExitCode` `0:0`, the corresponding `.err` file is
+empty or contains no traceback, and the final `.out` log records completion.
+For a failure, inspect the matching error log and script before changing
+resources or submitting another job:
+
+```bash
+cat p3_fast_<job-id>.err
+cat p4_<job-id>.err
+scontrol show job <job-id>
+```
+
+The Part 4 script runs VAE, UNet, and GAN sequentially. A VAE environment or
+import error prevents the later stages from running. Do not cancel or duplicate
+a queued job unless you intend to stop that exact job.
+
+### 4.4 Download logs and generated artefacts
+
+Exit to PowerShell before running `scp`. Download into a local directory that
+is separate from the source tree when preserving demonstration evidence:
+
+```powershell
+$uqHost = '<zID>@rangpur.compute.eait.uq.edu.au'
+$localEvidence = '.\\rangpur-download'
+New-Item -ItemType Directory -Force $localEvidence | Out-Null
+
+scp "${uqHost}:~/demo2/p3_fast_<job-id>.out" $localEvidence
+scp "${uqHost}:~/demo2/p3_fast_<job-id>.err" $localEvidence
+scp "${uqHost}:~/demo2/p4_<job-id>.out" $localEvidence
+scp "${uqHost}:~/demo2/p4_<job-id>.err" $localEvidence
+scp -r "${uqHost}:~/demo2/checkpoints" $localEvidence
+scp -r "${uqHost}:~/demo2/Temp/<job-id>" $localEvidence
+```
+
+Confirm that the downloaded logs, checkpoints, metrics, and image outputs
+match the recorded job ID before using them as demonstration evidence. Training
+loss curves alone do not establish GAN realism; inspect the generated samples.
+
+---
+
+## 5. Dataset Notes
 
 ### LFW (Parts 2 and 3.1)
 
@@ -189,7 +309,7 @@ For UNet segmentation, masks should be handled as categorical labels (one-hot ta
 
 ---
 
-## 5. How To Run
+## 6. How To Run Locally
 
 Run from project root.
 
@@ -223,7 +343,7 @@ python "Code/Part 4/Part4_L3_GAN.py"
 
 ---
 
-## 6. Demonstration Checklist (Aligned to Lab Sheet)
+## 7. Demonstration Checklist (Aligned to Lab Sheet)
 
 Before live demo, prepare:
 
@@ -250,7 +370,7 @@ Before live demo, prepare:
 
 ---
 
-## 7. Academic Integrity and AI Usage
+## 8. Academic Integrity and AI Usage
 
 This project may use AI tools as learning assistants, consistent with course policy.
 
@@ -260,7 +380,7 @@ This project may use AI tools as learning assistants, consistent with course pol
 
 ---
 
-## 8. Notes
+## 9. Notes
 
 - On Windows, quote paths containing spaces (for example, `Code/Part 3/...`).
 - [Temp](Temp) contains drafts and intermediate files; final evidence should come from stable scripts and reports.
