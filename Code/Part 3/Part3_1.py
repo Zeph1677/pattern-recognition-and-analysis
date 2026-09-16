@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
+from pathlib import Path
 
 # Avoid OpenBLAS/MKL oversubscription in DataLoader workers on Windows.
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -183,20 +185,29 @@ def build_lfw_dataloaders(batch_size: int, num_workers: int) -> tuple[DataLoader
     return train_loader, val_loader, test_loader, target_names, (height, width)
 
 
-def run_lfw_cnn(epochs: int, batch_size: int, learning_rate: float, device: torch.device, num_workers: int) -> None:
-    train_loader, val_loader, test_loader, target_names, input_shape = build_lfw_dataloaders(batch_size, num_workers)
+def append_metrics(path: Path, metrics: dict[str, float | int | str]) -> None:
+    """Append an LFW training record without discarding earlier epoch evidence."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(metrics, sort_keys=True) + "\n")
+
+
+def run_lfw_cnn(args: argparse.Namespace, device: torch.device) -> None:
+    train_loader, val_loader, test_loader, target_names, input_shape = build_lfw_dataloaders(
+        args.batch_size, args.num_workers,
+    )
     model = LFWCNN(input_shape=input_shape, num_classes=len(target_names)).to(device)
 
     train_labels = train_loader.dataset.tensors[1]
     criterion = build_criterion(train_labels, num_classes=len(target_names)).to(device)
-    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-4)
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=2)
 
     print("\n=== Part 3.1 - LFW CNN Classifier ===")
     best_val_acc = -1.0
     best_state: dict[str, torch.Tensor] | None = None
 
-    for epoch in range(1, epochs + 1):
+    for epoch in range(1, args.epochs + 1):
         train_loss, train_acc = train_one_epoch(model, train_loader, optimizer, criterion, device)
         val_loss, val_acc = evaluate(model, val_loader, criterion, device)
         scheduler.step(val_acc)
@@ -209,6 +220,28 @@ def run_lfw_cnn(epochs: int, batch_size: int, learning_rate: float, device: torc
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            args.save_best_model.parent.mkdir(parents=True, exist_ok=True)
+            torch.save(
+                {
+                    "model_state_dict": best_state,
+                    "epoch": epoch,
+                    "best_validation_accuracy": best_val_acc,
+                    "input_shape": input_shape,
+                    "num_classes": len(target_names),
+                },
+                args.save_best_model,
+            )
+        append_metrics(
+            args.metrics_file,
+            {
+                "epoch": epoch,
+                "train_loss": train_loss,
+                "train_accuracy": train_acc,
+                "validation_loss": val_loss,
+                "validation_accuracy": val_acc,
+                "learning_rate": current_lr,
+            },
+        )
 
     if best_state is not None:
         model.load_state_dict(best_state)
@@ -226,9 +259,22 @@ def run_lfw_cnn(epochs: int, batch_size: int, learning_rate: float, device: torc
 
     y_pred = np.concatenate(all_predictions)
     y_true = np.concatenate(all_targets)
+    test_accuracy = float((y_pred == y_true).mean())
+    report = classification_report(y_true, y_pred, target_names=target_names, zero_division=0)
     print("Best val accuracy:", best_val_acc)
-    print("Test accuracy:", (y_pred == y_true).mean())
-    print(classification_report(y_true, y_pred, target_names=target_names, zero_division=0))
+    print("Test accuracy:", test_accuracy)
+    print(report)
+    args.report_file.parent.mkdir(parents=True, exist_ok=True)
+    args.report_file.write_text(report, encoding="utf-8")
+    append_metrics(
+        args.metrics_file,
+        {
+            "event": "final_test",
+            "best_validation_accuracy": best_val_acc,
+            "test_accuracy": test_accuracy,
+            "classification_report": str(args.report_file),
+        },
+    )
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -242,6 +288,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path.cwd() / "checkpoints" / "part3_1",
+        help="Directory for checkpoints, JSONL metrics, and the final classification report.",
+    )
+    parser.add_argument("--save-best-model", type=Path, default=None)
+    parser.add_argument("--metrics-file", type=Path, default=None)
+    parser.add_argument("--report-file", type=Path, default=None)
+    parser.add_argument(
         "--num-workers",
         type=int,
         default=0,
@@ -249,8 +304,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     if argv is None:
         args, _ = parser.parse_known_args()
-        return args
-    return parser.parse_args(argv)
+    else:
+        args = parser.parse_args(argv)
+    if args.save_best_model is None:
+        args.save_best_model = args.output_dir / "lfw_cnn_best.pt"
+    if args.metrics_file is None:
+        args.metrics_file = args.output_dir / "lfw_cnn_metrics.jsonl"
+    if args.report_file is None:
+        args.report_file = args.output_dir / "lfw_cnn_classification_report.txt"
+    return args
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -262,7 +324,7 @@ def main(argv: list[str] | None = None) -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     configure_torch_runtime(device)
     print("Using device:", device)
-    run_lfw_cnn(args.epochs, args.batch_size, args.learning_rate, device, args.num_workers)
+    run_lfw_cnn(args, device)
 
 
 if __name__ == "__main__":

@@ -30,3 +30,14 @@ def test_cnn_normalizes_each_convolutional_block() -> None:
     model = part3_1.LFWCNN(input_shape=(50, 37), num_classes=7)
 
     assert sum(isinstance(layer, torch.nn.BatchNorm2d) for layer in model.features) == 2
+
+
+def test_training_cli_keeps_part_3_1_evidence_beneath_output_directory(tmp_path: Path) -> None:
+    """A formal LFW run has durable metrics, checkpoint, and classification-report paths."""
+    output_dir = tmp_path / "part3_1_results"
+    args = part3_1.parse_args(["--output-dir", str(output_dir)])
+
+    assert args.output_dir == output_dir
+    assert args.save_best_model == output_dir / "lfw_cnn_best.pt"
+    assert args.metrics_file == output_dir / "lfw_cnn_metrics.jsonl"
+    assert args.report_file == output_dir / "lfw_cnn_classification_report.txt"
