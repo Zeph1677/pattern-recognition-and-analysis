@@ -1,0 +1,332 @@
+Job: 592431
+Host: a100-9
+Started: 2026-09-16T19:53:48+10:00
+Python: /home/Student/s4910970/miniconda3/envs/torch/bin/python
+Wed Sep 16 19:53:48 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 590.48.01              Driver Version: 590.48.01      CUDA Version: 13.1     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          Off |   00000000:0B:00.0 Off |                    0 |
+| N/A   29C    P0             33W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+Using device: cuda
+Epoch 01 | train_loss=0.2152 | val_dice=0.9587 | per_class_dice=[0.9971, 0.9266, 0.9449, 0.9663]
+Epoch 02 | train_loss=0.0870 | val_dice=0.9606 | per_class_dice=[0.9981, 0.9274, 0.9461, 0.9706]
+Epoch 03 | train_loss=0.0725 | val_dice=0.9703 | per_class_dice=[0.9986, 0.9473, 0.9595, 0.9757]
+Epoch 04 | train_loss=0.0668 | val_dice=0.9722 | per_class_dice=[0.999, 0.9528, 0.9606, 0.9764]
+Epoch 05 | train_loss=0.0616 | val_dice=0.9600 | per_class_dice=[0.9991, 0.9338, 0.9417, 0.9652]
+Epoch 06 | train_loss=0.0576 | val_dice=0.9723 | per_class_dice=[0.9989, 0.9527, 0.961, 0.9763]
+Epoch 07 | train_loss=0.0547 | val_dice=0.9702 | per_class_dice=[0.9991, 0.9502, 0.9577, 0.9739]
+Epoch 08 | train_loss=0.0471 | val_dice=0.9749 | per_class_dice=[0.9992, 0.9562, 0.9647, 0.9793]
+Epoch 09 | train_loss=0.0448 | val_dice=0.9753 | per_class_dice=[0.9993, 0.9587, 0.9648, 0.9783]
+Epoch 10 | train_loss=0.0435 | val_dice=0.9727 | per_class_dice=[0.9994, 0.9545, 0.9604, 0.9764]
+Epoch 11 | train_loss=0.0423 | val_dice=0.9757 | per_class_dice=[0.9993, 0.9592, 0.9653, 0.9792]
+Epoch 12 | train_loss=0.0411 | val_dice=0.9750 | per_class_dice=[0.9994, 0.9584, 0.964, 0.9782]
+Epoch 13 | train_loss=0.0399 | val_dice=0.9760 | per_class_dice=[0.9994, 0.9597, 0.9655, 0.9796]
+Epoch 14 | train_loss=0.0388 | val_dice=0.9749 | per_class_dice=[0.9994, 0.9595, 0.9632, 0.9774]
+Epoch 15 | train_loss=0.0377 | val_dice=0.9722 | per_class_dice=[0.9994, 0.9484, 0.9619, 0.9789]
+Epoch 16 | train_loss=0.0376 | val_dice=0.9762 | per_class_dice=[0.9994, 0.9602, 0.9661, 0.9791]
+Epoch 17 | train_loss=0.0371 | val_dice=0.9761 | per_class_dice=[0.9994, 0.9599, 0.9658, 0.9795]
+Epoch 18 | train_loss=0.0359 | val_dice=0.9764 | per_class_dice=[0.9994, 0.9601, 0.9662, 0.9799]
+Epoch 19 | train_loss=0.0352 | val_dice=0.9742 | per_class_dice=[0.9994, 0.9544, 0.9636, 0.9793]
+Epoch 20 | train_loss=0.0348 | val_dice=0.9759 | per_class_dice=[0.9994, 0.9611, 0.9647, 0.9784]
+Epoch 21 | train_loss=0.0343 | val_dice=0.9757 | per_class_dice=[0.9994, 0.9595, 0.9649, 0.979]
+Epoch 22 | train_loss=0.0314 | val_dice=0.9763 | per_class_dice=[0.9994, 0.9604, 0.9661, 0.9793]
+Epoch 23 | train_loss=0.0308 | val_dice=0.9766 | per_class_dice=[0.9994, 0.9609, 0.966, 0.9799]
+Epoch 24 | train_loss=0.0305 | val_dice=0.9759 | per_class_dice=[0.9994, 0.9609, 0.9651, 0.9783]
+Epoch 25 | train_loss=0.0304 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9616, 0.9666, 0.9798]
+Epoch 26 | train_loss=0.0299 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9666, 0.9797]
+Epoch 27 | train_loss=0.0296 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9615, 0.9666, 0.9799]
+Epoch 28 | train_loss=0.0295 | val_dice=0.9744 | per_class_dice=[0.9994, 0.9557, 0.963, 0.9796]
+Epoch 29 | train_loss=0.0282 | val_dice=0.9770 | per_class_dice=[0.9994, 0.9618, 0.9668, 0.98]
+Epoch 30 | train_loss=0.0277 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9619, 0.9664, 0.9797]
+Epoch 31 | train_loss=0.0276 | val_dice=0.9767 | per_class_dice=[0.9994, 0.9612, 0.9665, 0.9798]
+Epoch 32 | train_loss=0.0275 | val_dice=0.9763 | per_class_dice=[0.9994, 0.9595, 0.9663, 0.9799]
+Epoch 33 | train_loss=0.0266 | val_dice=0.9768 | per_class_dice=[0.9994, 0.9617, 0.9665, 0.9795]
+Epoch 34 | train_loss=0.0265 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9797]
+Epoch 35 | train_loss=0.0266 | val_dice=0.9763 | per_class_dice=[0.9994, 0.9615, 0.9659, 0.9784]
+Epoch 36 | train_loss=0.0261 | val_dice=0.9767 | per_class_dice=[0.9994, 0.9618, 0.9663, 0.9792]
+Epoch 37 | train_loss=0.0259 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9615, 0.9668, 0.9799]
+Epoch 38 | train_loss=0.0258 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9666, 0.9799]
+Epoch 39 | train_loss=0.0257 | val_dice=0.9768 | per_class_dice=[0.9994, 0.9617, 0.9665, 0.9795]
+Epoch 40 | train_loss=0.0255 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9615, 0.9668, 0.9799]
+Epoch 41 | train_loss=0.0255 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9667, 0.9796]
+Epoch 42 | train_loss=0.0254 | val_dice=0.9768 | per_class_dice=[0.9994, 0.9617, 0.9667, 0.9796]
+Epoch 43 | train_loss=0.0254 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9668, 0.9798]
+Epoch 44 | train_loss=0.0254 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9797]
+Epoch 45 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9797]
+Epoch 46 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9668, 0.9797]
+Epoch 47 | train_loss=0.0254 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9668, 0.9798]
+Epoch 48 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9668, 0.9798]
+Epoch 49 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9668, 0.9797]
+Epoch 50 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9668, 0.9798]
+Epoch 51 | train_loss=0.0251 | val_dice=0.9768 | per_class_dice=[0.9994, 0.9618, 0.9666, 0.9795]
+Epoch 52 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9668, 0.9797]
+Epoch 53 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9797]
+Epoch 54 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9616, 0.9668, 0.9798]
+Epoch 55 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9668, 0.9798]
+Epoch 56 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9668, 0.9798]
+Epoch 57 | train_loss=0.0252 | val_dice=0.9770 | per_class_dice=[0.9994, 0.9618, 0.9668, 0.9798]
+Epoch 58 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9667, 0.9796]
+Epoch 59 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9796]
+Epoch 60 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9797]
+Epoch 61 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9797]
+Epoch 62 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9667, 0.9797]
+Epoch 63 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9797]
+Epoch 64 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9797]
+Epoch 65 | train_loss=0.0251 | val_dice=0.9768 | per_class_dice=[0.9994, 0.9618, 0.9665, 0.9794]
+Epoch 66 | train_loss=0.0252 | val_dice=0.9768 | per_class_dice=[0.9994, 0.9614, 0.9667, 0.9797]
+Epoch 67 | train_loss=0.0252 | val_dice=0.9770 | per_class_dice=[0.9994, 0.9617, 0.9668, 0.9799]
+Epoch 68 | train_loss=0.0252 | val_dice=0.9768 | per_class_dice=[0.9994, 0.9617, 0.9666, 0.9796]
+Epoch 69 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9796]
+Epoch 70 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9668, 0.9798]
+Epoch 71 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9616, 0.9668, 0.9798]
+Epoch 72 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9667, 0.9797]
+Epoch 73 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9667, 0.9797]
+Epoch 74 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9667, 0.9797]
+Epoch 75 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9668, 0.9798]
+Epoch 76 | train_loss=0.0252 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9668, 0.9798]
+Epoch 77 | train_loss=0.0251 | val_dice=0.9768 | per_class_dice=[0.9994, 0.9617, 0.9666, 0.9795]
+Epoch 78 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9617, 0.9668, 0.9799]
+Epoch 79 | train_loss=0.0251 | val_dice=0.9769 | per_class_dice=[0.9994, 0.9618, 0.9666, 0.9796]
+Epoch 80 | train_loss=0.0252 | val_dice=0.9768 | per_class_dice=[0.9994, 0.9617, 0.9667, 0.9796]
+Test Dice: 0.9769
+Test per-class Dice: [0.9993, 0.9648, 0.9648, 0.9786]
+Required foreground (classes 1-3) mean DSC: 0.9694
+Saved test DSC and inference visualisation to: /home/Student/s4910970/demo2/Temp/part4_592431/unet
+Using device: cuda
+Epoch 01 | g_loss=5.3196 | d_loss=0.6473
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 02 | g_loss=3.1225 | d_loss=0.7546
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 03 | g_loss=2.7427 | d_loss=0.7394
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 04 | g_loss=2.7053 | d_loss=0.7800
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 05 | g_loss=2.6933 | d_loss=0.7513
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_005.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 06 | g_loss=2.7562 | d_loss=0.7834
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 07 | g_loss=2.7184 | d_loss=0.7323
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 08 | g_loss=2.7134 | d_loss=0.7594
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 09 | g_loss=2.8345 | d_loss=0.7366
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 10 | g_loss=2.7456 | d_loss=0.6638
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_010.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 11 | g_loss=2.8506 | d_loss=0.7439
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 12 | g_loss=2.8617 | d_loss=0.6783
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 13 | g_loss=2.9133 | d_loss=0.6328
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 14 | g_loss=3.0195 | d_loss=0.7417
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 15 | g_loss=2.9930 | d_loss=0.5458
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_015.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 16 | g_loss=3.0268 | d_loss=0.6117
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 17 | g_loss=3.1354 | d_loss=0.6412
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 18 | g_loss=3.1624 | d_loss=0.5406
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 19 | g_loss=3.2251 | d_loss=0.5506
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 20 | g_loss=3.2698 | d_loss=0.6416
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_020.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 21 | g_loss=3.4979 | d_loss=0.6771
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 22 | g_loss=3.3974 | d_loss=0.3263
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 23 | g_loss=3.3931 | d_loss=0.5270
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 24 | g_loss=3.4519 | d_loss=0.5923
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 25 | g_loss=3.5553 | d_loss=0.4306
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_025.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 26 | g_loss=3.6101 | d_loss=0.4436
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 27 | g_loss=3.6875 | d_loss=0.4704
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 28 | g_loss=3.8350 | d_loss=0.5386
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 29 | g_loss=3.8748 | d_loss=0.4802
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 30 | g_loss=3.8050 | d_loss=0.3964
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_030.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 31 | g_loss=3.9315 | d_loss=0.4271
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 32 | g_loss=4.0287 | d_loss=0.3820
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 33 | g_loss=4.0139 | d_loss=0.5113
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 34 | g_loss=4.0255 | d_loss=0.3368
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 35 | g_loss=3.9784 | d_loss=0.2748
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_035.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 36 | g_loss=4.2176 | d_loss=0.4702
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 37 | g_loss=4.2827 | d_loss=0.2964
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 38 | g_loss=4.2041 | d_loss=0.3432
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 39 | g_loss=4.2521 | d_loss=0.4920
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 40 | g_loss=4.4138 | d_loss=0.3947
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_040.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 41 | g_loss=4.2332 | d_loss=0.2707
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 42 | g_loss=4.4961 | d_loss=0.3281
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 43 | g_loss=4.5530 | d_loss=0.1618
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 44 | g_loss=4.4725 | d_loss=0.5185
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 45 | g_loss=4.7368 | d_loss=0.1072
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_045.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 46 | g_loss=4.8207 | d_loss=0.6143
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 47 | g_loss=4.4938 | d_loss=0.3680
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 48 | g_loss=4.5531 | d_loss=0.2891
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 49 | g_loss=4.6485 | d_loss=0.1179
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 50 | g_loss=4.8644 | d_loss=0.4391
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_050.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 51 | g_loss=4.7024 | d_loss=0.3014
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 52 | g_loss=4.9344 | d_loss=0.1058
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 53 | g_loss=5.1855 | d_loss=0.4587
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 54 | g_loss=4.7755 | d_loss=0.2189
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 55 | g_loss=5.1608 | d_loss=0.0972
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_055.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 56 | g_loss=5.0532 | d_loss=0.5726
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 57 | g_loss=4.8956 | d_loss=0.1659
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 58 | g_loss=5.4050 | d_loss=0.2796
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 59 | g_loss=4.9952 | d_loss=0.2998
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 60 | g_loss=5.3021 | d_loss=0.0764
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_060.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 61 | g_loss=5.4915 | d_loss=0.5010
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 62 | g_loss=5.1265 | d_loss=0.3614
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 63 | g_loss=4.9354 | d_loss=0.2085
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 64 | g_loss=5.1721 | d_loss=0.1268
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 65 | g_loss=5.5709 | d_loss=0.4123
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_065.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 66 | g_loss=5.1864 | d_loss=0.1699
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 67 | g_loss=5.7340 | d_loss=0.2984
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 68 | g_loss=5.1619 | d_loss=0.1155
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 69 | g_loss=5.4558 | d_loss=0.3195
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 70 | g_loss=5.4279 | d_loss=0.0803
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_070.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 71 | g_loss=5.9986 | d_loss=0.4467
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 72 | g_loss=5.1733 | d_loss=0.2268
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 73 | g_loss=5.5358 | d_loss=0.0994
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 74 | g_loss=5.9352 | d_loss=0.3822
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 75 | g_loss=5.4729 | d_loss=0.1372
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_075.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 76 | g_loss=5.7564 | d_loss=0.3055
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 77 | g_loss=5.7311 | d_loss=0.1447
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 78 | g_loss=5.8369 | d_loss=0.2568
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 79 | g_loss=5.6709 | d_loss=0.1011
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 80 | g_loss=6.0625 | d_loss=0.3643
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_080.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 81 | g_loss=5.6727 | d_loss=0.1033
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 82 | g_loss=5.9423 | d_loss=0.2383
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 83 | g_loss=5.8598 | d_loss=0.3144
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 84 | g_loss=5.8195 | d_loss=0.0705
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 85 | g_loss=6.5039 | d_loss=0.2917
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_085.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 86 | g_loss=5.7783 | d_loss=0.1091
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 87 | g_loss=6.3608 | d_loss=0.2996
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 88 | g_loss=5.7068 | d_loss=0.1578
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 89 | g_loss=5.9809 | d_loss=0.0900
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 90 | g_loss=6.4061 | d_loss=0.0550
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_090.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 91 | g_loss=6.4390 | d_loss=0.4867
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 92 | g_loss=5.9086 | d_loss=0.1696
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 93 | g_loss=6.0598 | d_loss=0.0748
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 94 | g_loss=6.2448 | d_loss=0.3012
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 95 | g_loss=6.1767 | d_loss=0.0852
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_095.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 96 | g_loss=6.6289 | d_loss=0.2142
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 97 | g_loss=6.1928 | d_loss=0.1253
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 98 | g_loss=6.4278 | d_loss=0.0557
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 99 | g_loss=6.5203 | d_loss=0.4175
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Epoch 100 | g_loss=6.2293 | d_loss=0.0882
+Saved milestone checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_epoch_100.pt
+Updated resumable checkpoint: /home/Student/s4910970/demo2/Temp/part4_592431/gan/checkpoint_latest.pt
+Saved checkpoints, fixed-noise samples and loss curve to: /home/Student/s4910970/demo2/Temp/part4_592431/gan
+Completed: 2026-09-16T20:58:23+10:00
