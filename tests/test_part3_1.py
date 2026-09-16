@@ -8,7 +8,7 @@ from pathlib import Path
 import torch
 
 
-MODULE_PATH = Path(__file__).with_name("Part3_1.py")
+MODULE_PATH = Path(__file__).resolve().parents[1] / "Code" / "Part 3" / "Part3_1.py"
 SPEC = importlib.util.spec_from_file_location("part3_1", MODULE_PATH)
 assert SPEC is not None and SPEC.loader is not None
 part3_1 = importlib.util.module_from_spec(SPEC)
