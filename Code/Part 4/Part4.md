@@ -4,6 +4,8 @@
 
 This document is organised by the three Part 4 tasks. It reports only what is supported by the current source files and the retained final-run archive. The final full submission job was **593034** on an NVIDIA A100-PCIE-40GB GPU. Slurm recorded `COMPLETED` with exit code `0:0` after 01:03:41; its retained log is `Log/p4_job/p4_593034/p4_593034_final.out`.
 
+`Part4.ipynb` mirrors this evidence boundary in its Markdown cells. Its instructional code cells are not formal-run outputs and must not replace the archived job-593034 results below.
+
 The archive contains final UNet and GAN outputs under `Log/p4_job/p4_593034/result/`. It does **not** contain VAE outputs. This is material: the current `Part4_L1_VAE.py` file defines `main()` but ends without an `if __name__ == "__main__": main()` entry point. Direct execution therefore returns without training, which explains the empty final `vae/` directory and the absence of VAE epochs or a VAE test loss in the job log. Task 1 must not be presented as a completed final experiment until that entry point is restored and the VAE is run again.
 
 The common dataset is OASIS 2D MRI slices. Images and segmentation masks are organised into train, validation, and test folders. The UNet maps mask values `{0, 85, 170, 255}` to categorical labels `{0, 1, 2, 3}`.
@@ -30,9 +32,9 @@ vae/
   latent_manifold.png
 ```
 
-### Final-run evidence status
+### Final-result placeholder — populate after the VAE-only rerun
 
-Job 593034 created `Temp/part4_final_593034/vae/`, but it contains no VAE artifacts. The job log also has no VAE epoch, validation-loss, or test-loss entries. This is not evidence of successful VAE training.
+Job 593034 created `Temp/part4_final_593034/vae/`, but it contains no VAE artifacts. The job log also has no VAE epoch, validation-loss, or test-loss entries. This is not evidence of successful VAE training. Keep the VAE test loss, best-checkpoint path, reconstruction panel, and latent-manifold entry blank until the repaired VAE-only run produces them.
 
 ### Required recovery before demonstration
 
