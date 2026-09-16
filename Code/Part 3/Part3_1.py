@@ -49,9 +49,11 @@ class LFWCNN(nn.Module):
 
         self.features = nn.Sequential(
             nn.Conv2d(1, 32, kernel_size=3, padding=1),
+            nn.BatchNorm2d(32),
             nn.ReLU(inplace=True),
             nn.MaxPool2d(2),
             nn.Conv2d(32, 32, kernel_size=3, padding=1),
+            nn.BatchNorm2d(32),
             nn.ReLU(inplace=True),
             nn.MaxPool2d(2),
             nn.Dropout(0.25),
@@ -119,6 +121,14 @@ def evaluate(model: nn.Module, loader: DataLoader, criterion: nn.Module, device:
     return running_loss / total, correct / total
 
 
+def build_criterion(labels: torch.Tensor, num_classes: int) -> nn.CrossEntropyLoss:
+    """Build inverse-frequency sparse cross-entropy for the imbalanced LFW split."""
+    class_counts = torch.bincount(labels, minlength=num_classes).float()
+    class_weights = class_counts.sum() / class_counts.clamp_min(1.0)
+    class_weights /= class_weights.mean()
+    return nn.CrossEntropyLoss(weight=class_weights)
+
+
 def build_lfw_dataloaders(batch_size: int, num_workers: int) -> tuple[DataLoader, DataLoader, DataLoader, np.ndarray, tuple[int, int]]:
     lfw_people = fetch_lfw_people(min_faces_per_person=70, resize=0.4)
     X = lfw_people.images.astype(np.float32)
@@ -178,11 +188,7 @@ def run_lfw_cnn(epochs: int, batch_size: int, learning_rate: float, device: torc
     model = LFWCNN(input_shape=input_shape, num_classes=len(target_names)).to(device)
 
     train_labels = train_loader.dataset.tensors[1]
-    class_counts = torch.bincount(train_labels, minlength=len(target_names)).float()
-    class_weights = class_counts.sum() / class_counts.clamp_min(1.0)
-    class_weights = class_weights / class_weights.mean()
-
-    criterion = nn.CrossEntropyLoss(weight=class_weights.to(device))
+    criterion = build_criterion(train_labels, num_classes=len(target_names)).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=2)
 
@@ -227,7 +233,12 @@ def run_lfw_cnn(epochs: int, batch_size: int, learning_rate: float, device: torc
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="COMP3710 Lab Part 3.1 - LFW CNN")
-    parser.add_argument("--epochs", type=int, default=15)
+    parser.add_argument(
+        "--epochs",
+        type=int,
+        default=50,
+        help="Training epochs. The LFW CNN needs substantially more than 15 epochs to converge.",
+    )
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument(

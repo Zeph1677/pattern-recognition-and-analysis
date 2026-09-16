@@ -1,0 +1,32 @@
+"""Regression tests for the Part 3.1 LFW classifier."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+import torch
+
+
+MODULE_PATH = Path(__file__).with_name("Part3_1.py")
+SPEC = importlib.util.spec_from_file_location("part3_1", MODULE_PATH)
+assert SPEC is not None and SPEC.loader is not None
+part3_1 = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(part3_1)
+
+
+def test_loss_upweights_underrepresented_lfw_identities() -> None:
+    """Inverse-frequency weights prevent the majority-class-only solution."""
+    labels = torch.tensor([0, 0, 0, 0, 1], dtype=torch.int64)
+    criterion = part3_1.build_criterion(labels, num_classes=2)
+
+    assert isinstance(criterion, torch.nn.CrossEntropyLoss)
+    assert criterion.weight is not None
+    assert criterion.weight[1] > criterion.weight[0]
+
+
+def test_cnn_normalizes_each_convolutional_block() -> None:
+    """Both required 3x3 convolutional blocks must stabilize their activations."""
+    model = part3_1.LFWCNN(input_shape=(50, 37), num_classes=7)
+
+    assert sum(isinstance(layer, torch.nn.BatchNorm2d) for layer in model.features) == 2
