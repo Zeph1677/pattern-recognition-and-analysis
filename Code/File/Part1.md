@@ -7,9 +7,9 @@ decomposed back into its frequency components using the Discrete Fourier Transfo
 It also compares a naive DFT implementation against the fast Fourier transform (FFT), in
 NumPy and in PyTorch on both CPU and GPU, to explain the observed timing differences.
 
-The NumPy reference implementation is in [Code/Part1.py](Code/Part1.py) and the PyTorch
+The NumPy reference implementation is in [Part1.py](Part1.py) and the PyTorch
 implementation (with automatic GPU selection and CPU fallback) is in
-[Code/Part1_torch.py](Code/Part1_torch.py).
+[Part1_torch.py](Part1_torch.py).
 
 ---
 
@@ -26,7 +26,8 @@ f(t) = (4 / pi) * sum_{k=0}^{N-1} sin(2 * pi * (2k+1) * f0 * t) / (2k+1)
 
 so each additional term is an odd harmonic with amplitude proportional to `1 / n`.
 
-Increasing the number of harmonics from `[1, 3, 5]` to 20 or 50 changes the reconstruction in
+The maintained script saves a single `1 / 3 / 5 / 20 / 50` comparison figure as
+`checkpoints/part1/square_wave_harmonic_comparison.png` by default. Increasing the number of harmonics from `[1, 3, 5]` to 20 or 50 changes the reconstruction in
 three clear ways:
 
 1. **Sharpness.** With more harmonics the rising and falling edges become much steeper, so the
@@ -182,3 +183,14 @@ in PyTorch (`Part1_torch.py`, automatic GPU/CPU) and benchmarking them shows tha
 FFT is fastest because it has a lower algorithmic complexity (O(N log N) vs O(N^2)), while the
 GPU only reduces the constant factor and therefore only helps the naive method for sufficiently
 large inputs.
+
+## Reproducible figure command
+
+Run the following command from the repository root before the demonstration:
+
+```bash
+python "Code/File/Part1.py" --output-dir "checkpoints/part1"
+```
+
+It saves `square_wave_harmonic_comparison.png` and `square_wave_dft_spectrum.png`. The first
+figure is the direct visual evidence for the required 20- and 50-term reconstruction comparison.
