@@ -2,11 +2,11 @@
 
 ## Evidence boundary
 
-This document is organised by the three Part 4 tasks. It reports only what is supported by the current source files and the retained final-run archive. The final full submission job was **593034** on an NVIDIA A100-PCIE-40GB GPU. Slurm recorded `COMPLETED` with exit code `0:0` after 01:03:41; its retained log is `Log/p4_job/p4_593034/p4_593034_final.out`.
+This document is organised by the three Part 4 tasks. It reports only what is supported by the current source files, logs, and retained artefacts. The complete UNet-and-GAN run was job **593034** on an NVIDIA A100-PCIE-40GB GPU; Slurm recorded `COMPLETED` with exit code `0:0` after 01:03:41. After the VAE entry point was repaired, the dedicated VAE-and-UNet run **593157** completed successfully and recorded the VAE's 50-epoch result.
 
-`Part4.ipynb` mirrors this evidence boundary in its Markdown cells. Its instructional code cells are not formal-run outputs and must not replace the archived job-593034 results below.
+`Part4.ipynb` mirrors this evidence boundary in its Markdown cells. Its instructional code cells are not formal-run outputs and must not replace the archived Rangpur results below.
 
-The archive contains final UNet and GAN outputs under `Log/p4_job/p4_593034/result/`. It does **not** contain VAE outputs. This is material: the current `Part4_L1_VAE.py` file defines `main()` but ends without an `if __name__ == "__main__": main()` entry point. Direct execution therefore returns without training, which explains the empty final `vae/` directory and the absence of VAE epochs or a VAE test loss in the job log. Task 1 must not be presented as a completed final experiment until that entry point is restored and the VAE is run again.
+The job-593034 archive contains the final UNet and GAN outputs under `Log/p4_job/p4_593034/result/`. Its VAE directory is empty because that earlier script version lacked the module entry point. The repaired script was subsequently run in job 593157: its log records VAE epochs 1--50 and `Test loss: 0.0094`. Because the 593157 Slurm script did not pass `--output-dir`, the VAE artefacts were written to the script default `~/Temp/part4_vae/`, rather than its job-specific `~/demo2/Temp/593157/vae/` directory.
 
 The common dataset is OASIS 2D MRI slices. Images and segmentation masks are organised into train, validation, and test folders. The UNet maps mask values `{0, 85, 170, 255}` to categorical labels `{0, 1, 2, 3}`.
 
@@ -32,20 +32,23 @@ vae/
   latent_manifold.png
 ```
 
-### Final-result placeholder — populate after the VAE-only rerun
+### Final results from job 593157
 
-Job 593034 created `Temp/part4_final_593034/vae/`, but it contains no VAE artifacts. The job log also has no VAE epoch, validation-loss, or test-loss entries. This is not evidence of successful VAE training. Keep the VAE test loss, best-checkpoint path, reconstruction panel, and latent-manifold entry blank until the repaired VAE-only run produces them.
+Job 593157 ran the repaired VAE for 50 epochs on Rangpur and reported `Test loss: 0.0094`. Its error log is empty. The corresponding output directory contains the four required artefacts:
 
-### Required recovery before demonstration
-
-Restore the module entry point at the end of `Part4_L1_VAE.py`:
-
-```python
-if __name__ == "__main__":
-    main()
+```text
+~/Temp/part4_vae/
+  vae_oasis_best.pt
+  loss_history.csv
+  reconstructions.png
+  latent_manifold.png
 ```
 
-Then run Task 1 again with a distinct output directory and retain the four artifacts above. Until that run exists, describe Task 1 as implemented but awaiting final execution evidence; do not claim a final VAE reconstruction quality or test loss.
+The output path is a script-configuration detail, not a training failure. Future Slurm submissions should pass `--output-dir "$OUTPUT_ROOT/vae"` so that outputs are isolated by job ID. A separate local 10-epoch verification run completed with `Test loss: 0.0109`; its copied artefacts are retained in `Log/p4_job/p4_local_vae_20260917/`. This local run verifies execution and file generation only. The formal result to report is the 50-epoch Rangpur result, `0.0094`.
+
+### Demonstration evidence
+
+Show `reconstructions.png` as the input-versus-reconstruction evidence, `latent_manifold.png` as the latent-space visualisation, and `loss_history.csv` as the recorded training history. State that the saved checkpoint is selected by validation loss before testing. Do not use the local 10-epoch loss as the final result or infer reconstruction quality from the scalar loss alone.
 
 ---
 
@@ -135,18 +138,19 @@ Show the same fixed-noise grid from several separated epochs, for example 20, 40
 1. Identify job 593034 and show its `COMPLETED|0:0` Slurm status and final log.
 2. Present Task 2 first: open the DSC CSV, state the three foreground values, then show `test_predictions.png`.
 3. Present Task 3: compare the selected fixed-noise epochs, then show the loss curve and checkpoint sequence.
-4. State Task 1 accurately: the VAE architecture and output design are implemented, but the final VAE run produced no artifacts because the module entry point is missing. Explain the one-line repair and the need for a separate VAE rerun.
+4. Present Task 1: state the 50-epoch Rangpur VAE test loss (`0.0094`), then show `reconstructions.png`, `latent_manifold.png`, and the best checkpoint. Note that these files used the script default output directory in job 593157.
 
 ### Statements supported by the retained evidence
 
 - Job 593034 completed successfully on an A100 GPU.
+- Job 593157 completed the repaired VAE for 50 epochs and recorded a test loss of 0.0094.
 - The corrected UNet met the class-1, class-2, and class-3 hard DSC target on the complete test set.
 - The 2D GAN completed 100 epochs and preserved final weights, resumable checkpoints, fixed-noise samples, and loss artifacts.
-- The final VAE artifact directory is empty, so no final VAE reconstruction or manifold claim is supported by job 593034.
+- The VAE saved a best checkpoint, loss history, reconstruction panel, and latent-manifold figure in `~/Temp/part4_vae/`.
 
 ### Statements that require care
 
 - Do not state that a mean DSC alone satisfies Task 2; retain the three foreground class values.
 - Do not infer GAN realism, anatomical plausibility, diversity, or mode collapse from loss values alone. Use inspected sample images and describe what is visible.
-- Do not state that final VAE training completed until a run produces `reconstructions.png`, `latent_manifold.png`, `loss_history.csv`, and `vae_oasis_best.pt`.
+- Do not treat the local 10-epoch loss of 0.0109 as directly comparable final evidence; it used a different runtime configuration from the 50-epoch Rangpur run.
 - The Advanced Git course completion and GitHub account evidence remain separate student-provided evidence; repository files cannot replace them.

@@ -98,17 +98,20 @@ Repository mapping:
 - [Code/Part 4/Part4.ipynb](<Code/Part%204/Part4.ipynb>)
 - [Code/Part 4/Part4.md](<Code/Part%204/Part4.md>)
 
-Rangpur evidence is retained under [`Log/p4_job`](Log/p4_job). Job 592041
-retains VAE reconstructions, loss history, a best checkpoint, a PCA
-latent-manifold figure, and UNet prediction/DSC artefacts. The categorical
-UNet's held-out per-class DSC values were **0.9993 / 0.9648 / 0.9648 /
-0.9786**, each strictly greater than 0.9.
-Job 592431 completed GAN training through epoch 100 and retains fixed-noise
-samples, checkpoints, and a loss curve. These records establish execution and
-quantitative UNet performance; GAN realism and anatomical diversity still
-require visual assessment of the saved samples. The Advanced Git short-course
-completion record remains an external demonstration requirement and is not
-replaced by repository commits.
+Rangpur evidence is retained under [`Log/p4_job`](Log/p4_job). The repaired
+VAE completed 50 epochs in job 593157 with a recorded test loss of **0.0094**.
+It saved `vae_oasis_best.pt`, `loss_history.csv`, `reconstructions.png`, and
+`latent_manifold.png` in the script-default remote output directory
+`~/Temp/part4_vae/`; the local 10-epoch verification copy is archived under
+`Log/p4_job/p4_local_vae_20260917/`. Job 593034 retained the full-test UNet
+results and 100-epoch GAN results. The categorical UNet's held-out per-class
+DSC values were **0.9993 / 0.9649 / 0.9644 / 0.9781**; foreground classes 1--3
+each exceeded 0.9. The GAN archive contains fixed-noise samples, checkpoints,
+and a loss curve. These records establish execution and quantitative UNet
+performance; GAN realism and anatomical diversity still require visual
+assessment of the saved samples. The Advanced Git short-course completion
+record remains an external demonstration requirement and is not replaced by
+repository commits.
 
 ---
 
