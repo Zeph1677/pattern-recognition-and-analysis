@@ -140,8 +140,9 @@ def multiclass_dice_loss(probabilities: torch.Tensor, target_one_hot: torch.Tens
     return 1.0 - soft_dice_score(probabilities, target_one_hot).mean()
 
 
-def categorical_cross_entropy(probabilities: torch.Tensor, target_one_hot: torch.Tensor, eps: float = 1e-7) -> torch.Tensor:
-    return -(target_one_hot * torch.log(probabilities.clamp(min=eps))).sum(dim=1).mean()
+def categorical_cross_entropy(logits: torch.Tensor, target_one_hot: torch.Tensor) -> torch.Tensor:
+    """Compute cross-entropy from raw logits while retaining one-hot Dice targets."""
+    return torch.nn.functional.cross_entropy(logits, target_one_hot.argmax(dim=1))
 
 
 @torch.no_grad()
@@ -183,8 +184,9 @@ def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: torch.optim
         target_one_hot = target_one_hot.to(device)
         optimizer.zero_grad(set_to_none=True)
         with torch.amp.autocast(device_type=device.type, enabled=use_amp):
-            probabilities = torch.softmax(model(images), dim=1)
-            loss = categorical_cross_entropy(probabilities, target_one_hot) + multiclass_dice_loss(probabilities, target_one_hot)
+            logits = model(images)
+            probabilities = torch.softmax(logits, dim=1)
+            loss = categorical_cross_entropy(logits, target_one_hot) + multiclass_dice_loss(probabilities, target_one_hot)
         if scaler is not None and use_amp:
             scaler.scale(loss).backward()
             scaler.step(optimizer)

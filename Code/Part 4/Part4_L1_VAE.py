@@ -257,7 +257,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--beta", type=float, default=1.0)
     parser.add_argument("--num-workers", type=int, default=2)
     parser.add_argument("--mixed-precision", action="store_true")
-    parser.add_argument("--max-samples", type=int, default=512)
+    parser.add_argument("--max-samples", type=int, default=None, help="Optional diagnostic cap; omit for full-split training")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "Temp" / "part4_vae")
     return parser.parse_args()
 

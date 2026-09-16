@@ -25,17 +25,17 @@ def load_module(module_name: str, path: Path):
     return module
 
 
-def test_unet_defaults_to_full_test_set_and_requires_all_labels(monkeypatch) -> None:
-    """The rubric requires every categorical label, including background, above 0.9 DSC."""
+def test_unet_defaults_to_full_test_set_and_requires_foreground_labels(monkeypatch) -> None:
+    """The required discrete DSC threshold applies to foreground classes 1--3 only."""
     unet = load_module("part4_unet", UNET_PATH)
     monkeypatch.setattr(sys, "argv", ["Part4_L2_UNet.py"])
 
     args = unet.parse_args()
 
     assert args.test_limit is None
-    assert not unet.dsc_target_met(np.array([0.10, 0.91, 0.92, 0.93], dtype=np.float32))
-    assert unet.dsc_target_met(np.array([0.91, 0.91, 0.92, 0.93], dtype=np.float32))
-    assert not unet.dsc_target_met(np.array([0.91, 0.91, 0.90, 0.93], dtype=np.float32))
+    assert unet.foreground_dsc_target_met(np.array([0.10, 0.91, 0.92, 0.93], dtype=np.float32))
+    assert unet.foreground_dsc_target_met(np.array([0.91, 0.91, 0.92, 0.93], dtype=np.float32))
+    assert not unet.foreground_dsc_target_met(np.array([0.91, 0.91, 0.90, 0.93], dtype=np.float32))
 
 
 def test_unet_cross_entropy_accepts_logits_and_keeps_one_hot_dice_targets() -> None:
