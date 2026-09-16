@@ -94,15 +94,10 @@ Repository mapping:
 - [Code/Part 4/Part4.ipynb](Code/Part%204/Part4.ipynb)
 - [Code/Part 4/Part4.md](Code/Part%204/Part4.md)
 
-Verified Rangpur result (job 591596, NVIDIA A100-PCIE-40GB): all three
-scripts completed on the supplied OASIS data. The 80-epoch UNet selected by
-validation achieved a test mean DSC of **0.9798**; its per-class hard DSC was
-**[0.9991, 0.9744, 0.9651, 0.9806]**, so every class exceeds the strict >0.9
-criterion. The VAE completed 50 epochs and saved its checkpoint and
-reconstruction/manifold artefacts. The GAN completed 100 epochs and saved
-checkpoints, fixed-noise samples and a loss curve; realism and anatomical
-diversity remain visual assessment items, not claims inferred from loss alone.
-See [tests/rangpur_part4/logs/part4_591596.out](tests/rangpur_part4/logs/part4_591596.out).
+Historic Rangpur results are not retained in this repository. A fresh Slurm
+submission is required before reporting current metrics. The UNet criterion is
+strictly greater than 0.9 hard DSC for every categorical label; GAN realism and
+anatomical diversity require visual assessment, not an inference from loss.
 
 ---
 
