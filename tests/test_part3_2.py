@@ -94,6 +94,29 @@ def test_validation_indices_are_reproducible_disjoint_and_complete() -> None:
     assert set(train_indices).union(validation_indices) == set(range(50_000))
 
 
+def test_evaluation_loaders_do_not_fork_extra_workers(monkeypatch, tmp_path: Path) -> None:
+    """Validation and test must not fork another worker pool beside training."""
+    class FakeCIFAR10:
+        def __init__(self, _root: str, train: bool, transform, download: bool) -> None:
+            self.train = train
+
+        def __len__(self) -> int:
+            return 50_000 if self.train else 10_000
+
+    observed_workers: list[int] = []
+
+    class RecordingLoader:
+        def __init__(self, _dataset, **kwargs) -> None:
+            observed_workers.append(kwargs["num_workers"])
+
+    monkeypatch.setattr(part3_2.datasets, "CIFAR10", FakeCIFAR10)
+    monkeypatch.setattr(part3_2, "DataLoader", RecordingLoader)
+
+    part3_2.build_loaders(tmp_path, batch_size=1024, num_workers=8, download=False, validation_size=5_000, seed=42)
+
+    assert observed_workers == [8, 0, 0]
+
+
 def test_training_state_and_metrics_are_written_for_resumption(tmp_path: Path) -> None:
     """An interrupted cluster run retains both its state and its measured epoch data."""
     model = torch.nn.Linear(2, 2)

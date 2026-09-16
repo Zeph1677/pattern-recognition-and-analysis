@@ -195,10 +195,15 @@ def build_loaders(
     }
     if num_workers > 0:
         loader_options["prefetch_factor"] = 2
+    evaluation_loader_options = {
+        "num_workers": 0,
+        "pin_memory": torch.cuda.is_available(),
+    }
     return (
         DataLoader(Subset(train_set, train_indices), batch_size=batch_size, shuffle=True, **loader_options),
-        DataLoader(Subset(validation_set, validation_indices), batch_size=batch_size, shuffle=False, **loader_options),
-        DataLoader(test_set, batch_size=batch_size, shuffle=False, **loader_options),
+        DataLoader(Subset(validation_set, validation_indices), batch_size=batch_size, shuffle=False,
+                   **evaluation_loader_options),
+        DataLoader(test_set, batch_size=batch_size, shuffle=False, **evaluation_loader_options),
     )
 
 
