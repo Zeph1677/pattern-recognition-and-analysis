@@ -1,79 +1,150 @@
-# Part 4 — Recognition: compliance report and demonstration guide
+# Part 4 — OASIS MRI Recognition and Generation
 
-## Scope and evidence status
+## Evidence boundary
 
-Part 4 is worth 8 marks: 1 mark for the Advanced Git short course and 7 marks for the recognition tasks and engineering quality. The three scripts in this directory implement all three available task levels using the preprocessed OASIS MRI slice dataset. Claims below distinguish retained execution evidence from items that require the student's own external proof or instructor visual judgment.
+This document is organised by the three Part 4 tasks. It reports only what is supported by the current source files and the retained final-run archive. The final full submission job was **593034** on an NVIDIA A100-PCIE-40GB GPU. Slurm recorded `COMPLETED` with exit code `0:0` after 01:03:41; its retained log is `Log/p4_job/p4_593034/p4_593034_final.out`.
 
-| Lab requirement | Repository evidence | Verified status |
-| --- | --- | --- |
-| Git course (1 mark) | This must be evidenced by the student's edX completion record. | External evidence required |
-| GitHub project and meaningful commits | Repository has source control and retained execution evidence; the student must be ready to show their GitHub account. | Student demonstration required |
-| Task 1: VAE reconstruction and manifold | Job 592041 retained `reconstructions.png`, `latent_manifold.png`, loss history and `vae_oasis_best.pt`. | Execution evidence retained |
-| Task 2: categorical UNet, DSC > 0.9 for every label, test inference | Job 592041 retained test predictions and DSC `0.9993 / 0.9648 / 0.9648 / 0.9786`. | Quantitative target met |
-| Task 3: realistic OASIS GAN and training evidence | Job 592431 completed 100 epochs and retained fixed-noise samples, loss curve and checkpoints. | Training evidence retained; realism requires visual assessment |
-| Engineering quality | Deterministic seed setup, command-line configuration, checkpoints, CSV metrics and image artefacts are included. | Evidence paths documented |
+The archive contains final UNet and GAN outputs under `Log/p4_job/p4_593034/result/`. It does **not** contain VAE outputs. This is material: the current `Part4_L1_VAE.py` file defines `main()` but ends without an `if __name__ == "__main__": main()` entry point. Direct execution therefore returns without training, which explains the empty final `vae/` directory and the absence of VAE epochs or a VAE test loss in the job log. Task 1 must not be presented as a completed final experiment until that entry point is restored and the VAE is run again.
 
-## Verified Rangpur execution evidence
+The common dataset is OASIS 2D MRI slices. Images and segmentation masks are organised into train, validation, and test folders. The UNet maps mask values `{0, 85, 170, 255}` to categorical labels `{0, 1, 2, 3}`.
 
-Jobs 592041 and 592431 ran on NVIDIA A100-PCIE-40GB GPUs and their retained stderr files are empty. Job 592041 retains the VAE and UNet artefacts below `Log/p4_job/p4_592041/Temp/`; job 592431 ends after GAN epoch 100 with `Completed` and retains GAN artefacts below `Log/p4_job/p4_592431/Temp/`.
+---
 
-- VAE: `Log/p4_job/p4_592041/Temp/vae/reconstructions.png`, `latent_manifold.png`, `loss_history.csv`, and `vae_oasis_best.pt`.
-- UNet: `Log/p4_job/p4_592041/Temp/unet/test_dsc_per_class.csv` and `test_predictions.png`. The CSV records hard full-test DSC values `0.9993`, `0.9648`, `0.9648`, and `0.9786` for classes 0–3 respectively.
-- GAN: `Log/p4_job/p4_592431/Temp/gan/samples_epoch_*.png`, `loss_curve.png`, and milestone/resumable checkpoints. These prove training and preserve material for demonstration, but do not establish anatomical realism or diversity without an instructor-visible inspection of samples from multiple epochs.
+## Task 1 — Variational Autoencoder (VAE)
 
-The Advanced Git short course is separate from the repository. The student must retain and show the edX completion record; no source file or commit can substitute for that evidence.
+### Goal
 
-## Dataset layout
+Task 1 learns a compact latent representation of 2D OASIS MRI slices and reconstructs slices from that representation. The intended evidence is a reconstruction panel, a latent-space visualisation, a loss history, and a saved best VAE checkpoint.
 
-Pass the directory that directly contains these six folders through `--data-root`. The repository default is `data/keras_png_slices_data`; on Rangpur, provide the corresponding OASIS directory explicitly.
+### Implementation
+
+`Part4_L1_VAE.py` defines a convolutional VAE with an encoder that produces latent mean and log-variance vectors, a reparameterisation step, and a decoder that reconstructs a single-channel MRI slice. Training combines reconstruction loss with the KL-divergence regularisation term. The command-line interface supports mixed precision, Slurm worker counts, an explicit output directory, and an optional `--max-samples` diagnostic cap. Its default is now `None`, so a normal invocation does not silently restrict the dataset to 512 slices.
+
+The intended final artifacts are:
 
 ```text
-keras_png_slices_data/
-  keras_png_slices_train/            keras_png_slices_seg_train/
-  keras_png_slices_validate/         keras_png_slices_seg_validate/
-  keras_png_slices_test/             keras_png_slices_seg_test/
+vae/
+  vae_oasis_best.pt
+  loss_history.csv
+  reconstructions.png
+  latent_manifold.png
 ```
 
-The UNet converts mask values `{0, 85, 170, 255}` to class indices `{0, 1, 2, 3}` and one-hot targets with four channels. Its final `1×1` convolution produces four logits and `softmax` converts them to categorical probabilities. During evaluation, `argmax` produces exactly one predicted class per pixel; DSC is then accumulated over the whole split for each class:
+### Final-run evidence status
 
-`DSC_c = (2 |P_c ∩ G_c| + ε) / (|P_c| + |G_c| + ε)`.
+Job 593034 created `Temp/part4_final_593034/vae/`, but it contains no VAE artifacts. The job log also has no VAE epoch, validation-loss, or test-loss entries. This is not evidence of successful VAE training.
 
-This is distinct from pixel accuracy and from a soft, per-batch Dice surrogate. The final acceptance condition for Task 2 is **each** of the four test DSC values strictly greater than 0.9, not merely a mean above 0.9.
+### Required recovery before demonstration
 
-## Reproducible commands
+Restore the module entry point at the end of `Part4_L1_VAE.py`:
 
-Run from the repository root. On Rangpur, replace `/home/groups/comp3710/...` with the actual OASIS folder supplied for the lab and choose an epoch count based on validation DSC. Do not report results from `--max-samples` or `--*-limit` smoke tests as final results.
-
-```bash
-# Task 1: VAE — produces reconstructions.png and latent_manifold.png
-python "Code/Part 4/Part4_L1_VAE.py" --data-root /path/to/keras_png_slices_data --epochs 50 --batch-size 32 --output-dir Temp/part4_vae
-
-# Task 2: main submission — categorical MRI segmentation
-python "Code/Part 4/Part4_L2_UNet.py" --data-root /path/to/keras_png_slices_data --epochs 80 --batch-size 16 --mixed-precision --checkpoint Temp/part4_unet/best.pt --output-dir Temp/part4_unet
-
-# Repeatable demonstration: load the saved checkpoint and run test inference only
-python "Code/Part 4/Part4_L2_UNet.py" --data-root /path/to/keras_png_slices_data --checkpoint Temp/part4_unet/best.pt --output-dir Temp/part4_unet_demo --inference-only
-
-# Task 3: GAN — inspect both intermediate and final fixed-noise samples
-python "Code/Part 4/Part4_L3_GAN.py" --batch-size 32 --epochs 100 --checkpoint-dir Temp/part4_gan
+```python
+if __name__ == "__main__":
+    main()
 ```
 
-## Evidence to retain for the demonstration
+Then run Task 1 again with a distinct output directory and retain the four artifacts above. Until that run exists, describe Task 1 as implemented but awaiting final execution evidence; do not claim a final VAE reconstruction quality or test loss.
 
-`Temp/part4_unet/test_dsc_per_class.csv` is the quantitative evidence for Task 2 and `test_predictions.png` is the required qualitative test inference. Read the CSV before the demonstration: if any class is at or below 0.9, state that the target has not been met and continue training or revise the model rather than claiming completion. `training_history.csv` records the validation trajectory used to select the checkpoint.
+---
 
-For Task 1, retain `reconstructions.png`, `latent_manifold.png`, `loss_history.csv`, and `vae_oasis_best.pt`. The manifold is a two-dimensional PCA projection of VAE posterior means for unseen test slices; it satisfies the brief's dimensionality-reduction option without falsely suggesting that a 64-dimensional latent vector itself is two-dimensional.
+## Task 2 — Categorical UNet Segmentation
 
-For Task 3, retain `loss_curve.png`, `samples_epoch_*.png`, `samples.png`, and both model checkpoints. The instructor judges realism, so compare multiple fixed-noise checkpoints for anatomical diversity and reject a run whose outputs repeat essentially the same brain shape (mode collapse).
+### Goal
 
-## Oral explanation checklist
+Task 2 assigns one of four categorical labels to every pixel in a 2D MRI slice. The assessed quantitative requirement is a whole-test-set, hard `argmax` Dice similarity coefficient (DSC) strictly greater than 0.9 for each foreground class: classes 1, 2, and 3. Background class 0 is retained in the CSV for transparency, but it is not the staff hard threshold.
 
-The VAE encoder estimates a Gaussian distribution for each image through `mu` and `logvar`; the reparameterisation trick samples it while keeping gradients available. Reconstruction MSE preserves the input, while KL divergence regularises the posterior toward a standard normal distribution.
+### Implementation
 
-UNet reduces spatial resolution to capture contextual features, then restores it in the decoder. Skip connections pass high-resolution encoder features to the decoder, which preserves anatomical boundaries. Cross-entropy rewards the correct categorical class; Dice loss directly encourages overlap and is helpful for imbalanced masks. The reported DSC is based on hard test predictions, while the differentiable soft Dice is used only in the training loss.
+`Part4_L2_UNet.py` builds a four-class UNet. Each dataset item supplies the grayscale slice, a four-channel one-hot target, and the integer class map. The final `1 x 1` convolution emits raw logits.
 
-GAN training alternates two objectives: the discriminator distinguishes real training slices from generated slices, and the generator attempts to make the discriminator predict “real.” A decrease in either BCE loss alone is not proof of quality; the saved image sequence and diversity of generated anatomy are necessary evidence.
+The training objective deliberately keeps its two inputs in the correct form:
 
-## Sources and attribution
+- `categorical_cross_entropy(logits, target_one_hot)` applies PyTorch cross-entropy to raw logits and `target_one_hot.argmax(dim=1)`.
+- `multiclass_dice_loss(probabilities, target_one_hot)` uses `softmax(logits, dim=1)` probabilities against the one-hot target.
 
-The implementation uses PyTorch, NumPy, Pillow, Matplotlib and scikit-learn. Cite any external tutorial, paper, code fragment or AI assistance actually used in the final GitHub README/report, including the original UNet and VAE papers where appropriate. The student must be able to explain every layer and result during the live demonstration.
+At evaluation time, the model uses `argmax` once per pixel. For a class `c`, the DSC is accumulated across the complete test split rather than averaged from batch-level soft Dice values:
+
+`DSC_c = (2 |P_c intersection G_c| + epsilon) / (|P_c| + |G_c| + epsilon)`.
+
+### Final results from job 593034
+
+The final CSV is `Log/p4_job/p4_593034/result/unet/test_dsc_per_class.csv`.
+
+| Class | Hard full-test DSC | Requirement | Status |
+| --- | ---: | --- | --- |
+| 0 (background) | 0.9993054 | Recorded only | Recorded |
+| 1 | 0.9648618 | > 0.9 | Met |
+| 2 | 0.9644246 | > 0.9 | Met |
+| 3 | 0.9780881 | > 0.9 | Met |
+
+The foreground mean is 0.9691. It is a concise summary only; compliance follows from the three individual foreground values above. The same run retained `best.pt`, `training_history.csv`, and `test_predictions.png` in `Log/p4_job/p4_593034/result/unet/`.
+
+### Demonstration evidence
+
+Open `test_predictions.png` beside the DSC CSV. Explain that the image gives a qualitative comparison of the input MRI, ground-truth segmentation, and `argmax` prediction, while the CSV gives the quantitative full-test result. Do not replace the per-class values with only the mean DSC.
+
+---
+
+## Task 3 — 2D GAN MRI Slice Generation
+
+### Goal
+
+Task 3 generates **2D** MRI slices from random latent vectors. It is not a 3D volume generator. The purpose of the fixed-noise samples is to show how the output of the same latent inputs changes during training.
+
+### Implementation
+
+`Part4_L3_GAN.py` trains a generator and discriminator on 2D grayscale slices. It fixes a noise batch at the start of training and writes `samples_epoch_XXX.png` after every epoch. This makes a time-ordered visual comparison possible.
+
+The checkpoint implementation is deliberately storage-aware:
+
+- `checkpoint_latest.pt` is overwritten each epoch and preserves the generator, discriminator, both optimisers, fixed noise, loss history, and random-number-generator state needed for resumption.
+- A milestone checkpoint is retained every five epochs through `--checkpoint-every 5`.
+- `generator.pt`, `discriminator.pt`, `loss_history.csv`, `loss_curve.png`, and `samples.png` are saved at the end.
+
+This avoids the earlier failure mode in which a new full-size checkpoint was kept at every epoch until the home filesystem filled.
+
+### Final results from job 593034
+
+The GAN completed 100 epochs. The retained files are under `Log/p4_job/p4_593034/result/gan/` and include:
+
+```text
+checkpoint_latest.pt
+checkpoint_epoch_005.pt ... checkpoint_epoch_100.pt
+generator.pt
+discriminator.pt
+loss_history.csv
+loss_curve.png
+samples_epoch_001.png ... samples_epoch_100.png
+samples.png
+```
+
+The recorded generator/discriminator losses were 5.5306 / 0.6084 at epoch 1 and 6.0474 / 0.0537 at epoch 100. In later epochs the discriminator loss is often low while generator loss is higher. This is a useful warning to inspect the samples for reduced diversity or discriminator dominance; it is **not**, by itself, proof of mode collapse or proof that generated slices are anatomically realistic.
+
+### Demonstration evidence
+
+Show the same fixed-noise grid from several separated epochs, for example 20, 40, 60, 80, and 100. Then show `loss_curve.png` and one milestone checkpoint such as `checkpoint_epoch_080.pt`. The sample images are the evidence for whether outputs resemble brain MRI slices; loss values establish training history and should not be used as a substitute for visual judgment.
+
+---
+
+## Final report and demonstration guide
+
+### Suggested order
+
+1. Identify job 593034 and show its `COMPLETED|0:0` Slurm status and final log.
+2. Present Task 2 first: open the DSC CSV, state the three foreground values, then show `test_predictions.png`.
+3. Present Task 3: compare the selected fixed-noise epochs, then show the loss curve and checkpoint sequence.
+4. State Task 1 accurately: the VAE architecture and output design are implemented, but the final VAE run produced no artifacts because the module entry point is missing. Explain the one-line repair and the need for a separate VAE rerun.
+
+### Statements supported by the retained evidence
+
+- Job 593034 completed successfully on an A100 GPU.
+- The corrected UNet met the class-1, class-2, and class-3 hard DSC target on the complete test set.
+- The 2D GAN completed 100 epochs and preserved final weights, resumable checkpoints, fixed-noise samples, and loss artifacts.
+- The final VAE artifact directory is empty, so no final VAE reconstruction or manifold claim is supported by job 593034.
+
+### Statements that require care
+
+- Do not state that a mean DSC alone satisfies Task 2; retain the three foreground class values.
+- Do not infer GAN realism, anatomical plausibility, diversity, or mode collapse from loss values alone. Use inspected sample images and describe what is visible.
+- Do not state that final VAE training completed until a run produces `reconstructions.png`, `latent_manifold.png`, `loss_history.csv`, and `vae_oasis_best.pt`.
+- The Advanced Git course completion and GitHub account evidence remain separate student-provided evidence; repository files cannot replace them.
