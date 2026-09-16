@@ -25,16 +25,37 @@ def load_module(module_name: str, path: Path):
     return module
 
 
-def test_unet_defaults_to_full_test_set_and_requires_only_foreground_labels(monkeypatch) -> None:
-    """Catch a regression that silently evaluates only 16 test images or requires background DSC."""
+def test_unet_defaults_to_full_test_set_and_requires_all_labels(monkeypatch) -> None:
+    """The rubric requires every categorical label, including background, above 0.9 DSC."""
     unet = load_module("part4_unet", UNET_PATH)
     monkeypatch.setattr(sys, "argv", ["Part4_L2_UNet.py"])
 
     args = unet.parse_args()
 
     assert args.test_limit is None
-    assert unet.foreground_dsc_target_met(np.array([0.10, 0.91, 0.92, 0.93], dtype=np.float32))
-    assert not unet.foreground_dsc_target_met(np.array([1.00, 0.91, 0.90, 0.93], dtype=np.float32))
+    assert not unet.dsc_target_met(np.array([0.10, 0.91, 0.92, 0.93], dtype=np.float32))
+    assert unet.dsc_target_met(np.array([0.91, 0.91, 0.92, 0.93], dtype=np.float32))
+    assert not unet.dsc_target_met(np.array([0.91, 0.91, 0.90, 0.93], dtype=np.float32))
+
+
+def test_unet_cross_entropy_accepts_logits_and_keeps_one_hot_dice_targets() -> None:
+    """Cross-entropy must use raw logits while the categorical target stays one-hot for Dice."""
+    unet = load_module("part4_unet_loss", UNET_PATH)
+    logits = torch.tensor([[[[2.0]], [[-1.0]], [[0.5]], [[0.0]]]])
+    target_one_hot = torch.nn.functional.one_hot(torch.tensor([[[2]]]), num_classes=4).permute(0, 3, 1, 2).float()
+
+    actual = unet.categorical_cross_entropy(logits, target_one_hot)
+    expected = torch.nn.functional.cross_entropy(logits, target_one_hot.argmax(dim=1))
+
+    assert torch.allclose(actual, expected)
+
+
+def test_gan_defaults_to_full_training_split(monkeypatch) -> None:
+    """A normal GAN invocation must not silently truncate OASIS to a 512-image demo."""
+    gan = load_module("part4_gan_cli", GAN_PATH)
+    monkeypatch.setattr(sys, "argv", ["Part4_L3_GAN.py"])
+
+    assert gan.parse_args().max_samples is None
 
 
 def test_gan_epoch_checkpoint_preserves_resumable_training_state(tmp_path: Path) -> None:

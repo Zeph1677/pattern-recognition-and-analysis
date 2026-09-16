@@ -39,3 +39,11 @@ def test_vae_accepts_slurm_worker_and_amp_options(monkeypatch, tmp_path: Path) -
 
     assert args.num_workers == 4
     assert args.mixed_precision is True
+
+
+def test_vae_defaults_to_full_training_split(monkeypatch) -> None:
+    """A normal VAE invocation must not silently truncate OASIS to a 512-image demo."""
+    vae = load_vae_module()
+    monkeypatch.setattr(sys, "argv", ["Part4_L1_VAE.py"])
+
+    assert vae.parse_args().max_samples is None
