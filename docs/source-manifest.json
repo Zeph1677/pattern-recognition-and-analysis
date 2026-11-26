@@ -1,0 +1,38 @@
+{
+  "import_date_brisbane": "2026-11-26",
+  "method": "git subtree add without squash",
+  "sources": [
+    {
+      "repository": "https://github.com/Zeph1677/COMP3710_Demo1",
+      "branch": "main",
+      "commit": "a394d9722f61ef9a781da928355c259594679a31",
+      "directory": "COMP3710-Demo1-fractals-and-pytorch",
+      "tree": "5b0ed0f4d8968c4a44f28173dbf9c09bba27ab1b"
+    },
+    {
+      "repository": "https://github.com/Zeph1677/COMP3710_Demo2",
+      "branch": "main",
+      "commit": "100f5b8ed9a8376a50063b3c007694bc828ca790",
+      "directory": "COMP3710-Demo2-recognition-and-generative-models",
+      "tree": "bb9aece07c348a0b6c3c1676fb8b82960563c4fa"
+    },
+    {
+      "repository": "https://github.com/Zeph1677/COMP3710-A1",
+      "branch": "main",
+      "commit": "13703d5b74add44b540e54afef57637f150484c8",
+      "directory": "COMP3710-A1-3d-unet-pelvic-mri-segmentation",
+      "tree": "4107077165fa847b139c94bc55b985e33af98daa"
+    },
+    {
+      "repository": "https://github.com/Zeph1677/PatternAnalysis-2026",
+      "branch": "topic-recognition",
+      "commit": "6bc9a99a781aa3333cb3d0adb6ed9e36dcb33025",
+      "directory": "COMP3710-course-pattern-analysis",
+      "tree": "52191fdbaa8b5f41e5d4eb7590c87d24061f7198"
+    }
+  ],
+  "course_main_history_only": {
+    "commit": "fab5ecd1ac45979f6960cc0a0242b76a90731905",
+    "branch": "main"
+  }
+}
