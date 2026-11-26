@@ -1,0 +1,9 @@
+Temp/
+.worktrees/
+keras_png_slices_data*
+
+__pycache__/
+data/
+
+.vscode/
+.pytest_cache/

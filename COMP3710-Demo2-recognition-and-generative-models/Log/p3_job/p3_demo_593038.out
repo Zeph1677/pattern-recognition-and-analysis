@@ -1,0 +1,31 @@
+Job: 593038
+Host: a100-2
+Run provenance:
+  script_path: /home/Student/s4910970/demo2/Part3/Part3_2.py
+  script_sha256: fc1ff61cd578d462c7a225a6d597dccd104cab00dbff818d32e047e4104d38d4
+  git_revision: None
+  working_directory: /home/Student/s4910970/demo2
+  device: cuda
+  gpu_name: NVIDIA A100-PCIE-40GB
+  torch_version: 2.13.0+cu130
+  cuda_version: 13.0
+  mode: rangpur-demo
+  epochs_requested: 35
+  batch_size: 128
+  learning_rate: 0.1
+  warmup_epochs: 15
+  mixed_precision_requested: True
+  channels_last_requested: False
+  compile_model_requested: False
+  validation_size: 5000
+  seed: 42
+
+=== COMP3710 Part 3.2: Appendix-B ResNet-18 ===
+Device: cuda | AMP: True | channels-last: False | compiled: False | Parameters: 11,173,962
+Train/validation/test examples: 45,000/5,000/10,000
+Schedule: 1 epoch(s), LR 0.00500 -> 0.10000 -> 0.00050, warm-up 15 epoch(s)
+Epoch 01/01 | train loss 1.4239 | train acc 0.4833 | validation acc 0.5218 | lr 0.011315 | 15.6s
+Evaluating validation-selected checkpoint from epoch 1: /home/Student/s4910970/demo2/Temp/p3_demo_593038/cifar10_resnet18_best.pt
+Held-out test loss: 1.4473
+Held-out test accuracy: 0.5113 (51.13%)
+Training time: 20.6s | Full-test inference time: 2.3s
