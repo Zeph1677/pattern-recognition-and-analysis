@@ -1,0 +1,262 @@
+PatternAnalysis
+Lab Demonstration 1
+Fractals
+Shekhar “Shakes” Chandra
+Version 2.31
+The foundation of deep learning and artificial intelligence (AI) models are libraries such as Tensor-
+flow (TF), JAX and PyTorch, which are based on n-dimensional arrays in a similar manner to Numpy
+called Tensors. In this lab, we will study fractals, self-similarity and symmetry as a way of learning
+the basics of Tensors, which are essential for deep learning content covered later in the course. As a
+consequence,anumberoffunctionsfromNumpyarealsoavailableintheseframeworks.
+Thelabispartitionedintothreemainparts. Firstly,wewillintroducethemainconceptsofaPyTorch
+program and plot useful mathematical functions. Then use PyTorch to study the famous Mandelbrot
+andJuliasetsinthecomplexplane. Finally,youwillhaveachancetoimplementafractalofyourchoice
+fromalistofknownfractalsusingTF,JAXorPyTorch.
+Use of Artificial Intelligence
+This lab is designed to incorporate the use of AI models to assist in your learning experiences. Models
+such as GitHub Co-Pilot (available for free to students), Microsoft Co-Pilot, Google Gemini, OpenAI
+ChatGPT(orequivalent)orClaudewillbepermittedasdescribedintheinstructionsbelow. Thegoalis
+toshowhowthesemodelscanbeusefulinunderstandingandimprovingyourlearningandworkflows,
+buttounderstandtheirlimitationsandcommonproblemswiththeiruseaswell.
+Getting Started
+To complete the instructions below, you will need either a Python notebook (either locally via some-
+thing like WinPython/Anaconda or Google Collaboratory, see YouTube Playlist for instructions) or a
+workingPythonenvironment. AnacondaPythonispre-installedonthelabcomputersprovidedduring
+thesessionsthatalsohavegraphicsprocessingunits(GPUs)inthemthatcanbeusedforcomputations.
+The teaching team will provide instructions (see Eds Discussion Board for more info) to set these up
+duringyourpracticalsessionsifyouhaven’talreadydoneso.
+1 Part 1 (2 Marks)
+You will write all our programs using Python scripts or notebooks. We will begin by implementing a
+simple Gaussian function via PyTorch. Enter the following code line by line into your newly created
+Pythonscriptonsystemyou’reusing.
+1
+A computational graph used to keep track of operations and compute the auto-differentiation needed
+forgradientdescentofmodels(i.e. trainthemodels).
+1.1 Tasks
+Beginbyimportingthetwolibrarieswewillbeusingforthispartofthelabincludingtorch:
+import torch
+import numpy as np
+Itisoftenusefultocheck/printthecurrentversionofthePyTorchlibraryinstalled,especiallywhen
+usingacluster-basedsystem. Wecandothisviathevariable
+print("PyTorch Version:", torch.__version__)
+Hopefullyyouroutputeventuallyintheterminalshouldlooklikebelow:
+PyTorch Version: 2.0.1
+OnceyourPyTorchenvironmentisverified,itisgoodtoensurethattherightcomputationaldevicehas
+beensetandisavailabletousewhenneeded:
+# Device configuration
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+AllPyTorchprogramsexecutebybuildingacomputationalgraph(seeofficialpage),suchastheone
+shown in Figure 1. All code in the script or notebook is used to build this graph first before actually
+executing the computation. Once the graph is built, it needs to be executed and execution can be
+optimizedforthedevicethatisselected.
+Usually, it is best to run the graph in its entirety as soon as it is fully setup to fully exploit the
+hardware and avoid unnecessary data transfer between hardware components, such as the system
+2
+memory and the GPU. However, sometimes it is more appropriate to run the graph across multiple
+GPUsorotherhardwarecomponents.
+We can define the actual computation including equations and the image. We would like to define
+an image of the 2D Gaussian (or normal distribution). The traditional way would be to loop through
+eachpixelandcomputethevalueatthatpixelbasedontherealpositionofthepixelwithrespecttothe
+functionbeingcomputed.
+For example, the centre of the Gaussian would be the centre pixel of the image and its real position
+valuewouldbe(0,0)mathematicallytogivethemaximumvalueofthedistribution. Thiswillhowever
+require writing loops and possibly involve errors involving out of bounds, as well as working out the
+spacingsbetweenpixelsandtheircoordinates. ItismorecompacttowriteitlettingNumpyhandlethe
+looping, especially when there are special function that can handle precisely this problem. Once such
+functionisthemgridfunctionoriginallyfoundinMATLAB:
+# grid for computing image, subdivide the space
+X, Y = np.mgrid[-4.0:4:0.01, -4.0:4:0.01]
+Here,wehavedefinedtwogridsof x-valuesandy-valueswithpositionsorcoordinatesfrom-4.0to
+4.0 at interval of 0.01. Then mgrid computes all the necessary parts related to the size of the grid and
+coordinates. Having defined the coordinates of the x and y points, we need to provide it as potential
+inputstothegraphastensors:
+# load into PyTorch tensors
+x = torch.Tensor(X)
+y = torch.Tensor(Y)
+Havingdefinedtheinputs,weneedtoconverttheNumpyarraystoPyTorchtensorsandthenmove
+ittothegraphicalprocessingunit(GPU).
+# transfer to the GPU device
+x = x.to(device)
+y = y.to(device)
+Now we can compute the actual Gaussian function e −r2/σ, where r = x2 +y2, via the exponential
+functionusingthePyTorchtensorswehavedefinedpreviously
+# Compute Gaussian
+z = torch.exp(-(x**2+y**2)/2.0)
+Finally,weplottheresultasanimageusingMatplotlib’simshow:
+#plot
+import matplotlib.pyplot as plt
+plt.imshow(z.cpu().numpy())#Updated!
+plt.tight_layout()
+plt.show()
+3
+An important distinction from Numpy execution is the numpy() member call to convert the tensor
+back to a numpy array on the CPU for plotting. In PyTorch, this causes the computational graph to
+be executed, because up to this point, no actual computation has been done and the tensors z etc. are
+empty.
+1.2 AI Tasks
+Given the outputs from the previous section, replicate the output of the Gaussian function using an AI
+modelthatusesNumpy. Youcanuseapromptsuchas:
+GenerateaPythonscripttoplota2DGaussianfunctionusingNumpyandMatplotlib
+Note any extra prompts/chat you need to replicate the plot in Numpy. Then ask the AI model to
+convert this script to PyTorch and to use its Tensors instead of Numpy. Again note any additional
+prompts/chatrequiredandhowseemlessorproblematicitwastoreplicatethetasksfromtheprevious
+section.
+NowthatyouhaveaGaussianfunctiongeneratedbyAI,useasimilarapproachtocreatea2Dsine
+function (i.e. a sine function from PyTorch whose angle is dependent on x and y coordinates of the
+pixels)andanotherplotoftheresultingTensorthatshowsthe‘stripes’ofthisfunction.
+1.3 Demonstration
+To demonstrate this part of the lab, you must show your lab demonstrator the following items, noting
+thatyouwillstillneedtheGaussianfunctionlateraswell:
+• ChangetheGaussianfunctionintoa2Dsineorcosinefunction(1Mark)
+• WhatdoyougetwhenyoumultiplyboththeGaussianandthesine/cosinefunctiontogetherand
+visualiseit? (1Mark)
+This is called modulation and you should get a Gabor filter, a mathematical function that is known
+to be a good approximation of a mammalian receptive field! We will use the theory of receptive fields
+laterintheconvolutionalneuralnetworksmoduleofthecourse.
+4
+2 Part 2 (3 Marks)
+In this part, we will be using PyTorch to compute the Mandelbrot set, a fractal that is present in the
+complex plane. The essence of the Mandelbrot set is to compute which points in the complex plane
+converge when repeatedly squared or diverge (tend to infinity). In other words, we are going to com-
+pute the equation z = z2 +c iteratively for the point c with z = 0. For example for the point c, at
+n+1 n 0
+thefirstiterationwehave z = 0+c then z = z +c andsoon. Toconstructthefractal,wewillcolour
+1 2 1
+thepointsthatconvergetoblackandtheremainingpointscolouredbasedontherateofdivergence.
+Consider the point c = 0.5+0.5j in the complex plane. Its magnitude | c | is less than unity and
+repeatedly squaring this number makes the result smaller and smaller. In fact, it tends to zero and so
+we conclude that this point converges and colour it black. Other points whose magnitude is greater
+than may in fact diverge, so we may colour these using colours that denote the rate at which they are
+diverging.
+2.1 Tasks
+Beginbyimportingthetwolibrarieswewillbeusingforthispartofthelabasusual
+import torch
+import numpy as np
+OnceyourPyTorchenvironmentisverified,itisgoodtoensurethattherightcomputationaldevice
+hasbeensetandisavailabletousewhenneeded:
+# Device configuration
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+Like the previous part, we create the grid coordinates using mgrid, this time it is eventually in the
+complexplane z
+# Use NumPy to create a 2D array of complex numbers on [-2,2]x[-2,2]
+Y, X = np.mgrid[-1.3:1.3:0.005, -2:1:0.005]
+AdjustingthegridresolutionandpositionwillallowustolookdeeperintotheMandelbrotset. We
+will explore this later. Now we define the PyTorch inputs to the graph, but now because z will be
+n+1
+changingoftime,itneedstobeavariabletensor. Wealsokeeptrackoftheeventualresult(asurrogate
+fortherateofdivergence)as n.
+# load into PyTorch tensors
+x = torch.Tensor(X)
+y = torch.Tensor(Y)
+z = torch.complex(x, y) #important!
+zs = z.clone() #Updated!
+ns = torch.zeros_like(z)
+NextweensurethetensorsarecopiedtotheGPU
+# transfer to the GPU device
+z = z.to(device)
+zs = zs.to(device)
+ns = ns.to(device)
+5
+Nowweencodetheequationz = z2 +cintothegraphfortheMandelbrotsetover200iterations.
+n+1 n
+Once z is computed, we need to check whether it has converged or not. We then reassign z for the
+n+1 n
+nextiterationby z → z andthenaddtothe n countertokeeptrackoftherateofdivergence.
+n+1 n
+#Mandelbrot Set
+for i in range(200):
+#Compute the new values of z: z^2 + x
+zs_ = zs*zs + z
+#Have we diverged with this new value?
+not_diverged = torch.abs(zs_) < 4.0
+#Update variables to compute
+ns += not_diverged
+zs = zs_
+Finally plot the result via the n counter. We use a colour map for the counter and cast it to a 8-bit
+integersothatwecansaveitasanimagefile(suchasaPNG)ifwewantedto.
+#plot
+import matplotlib.pyplot as plt
+fig = plt.figure(figsize=(16,10))
+def processFractal(a):
+"""Display an array of iteration counts as a
+colorful picture of a fractal."""
+a_cyclic = (6.28*a/20.0).reshape(list(a.shape)+[1])
+img = np.concatenate([10+20*np.cos(a_cyclic),
+30+50*np.sin(a_cyclic),
+155-80*np.cos(a_cyclic)], 2)
+img[a==a.max()] = 0
+a = img
+a = np.uint8(np.clip(a, 0, 255))
+return a
+plt.imshow(processFractal(ns.cpu().numpy()))
+plt.tight_layout(pad=0)
+plt.show()
+6
+2.2 AI Tasks
+How good is the AI model in generating the Mandelbrot set implemented in PyTorch and that runs on
+theGPU(i.e. seemstorunfastandallowsfastrendering)viajustafewprompts? Werethereanyissues
+encounteredanddidyouneedtomodifythecode,andifso,whatwerethey?
+2.3 Demonstration
+Todemonstratethispartofthelab,youmustshowyourlabdemonstratorthefollowingitems:
+• High resolution computation of the set by decreasing the mgrid spacing and zooming to another
+partoftheMandelbrotsetandcomputetheimageforit. Thismayincreasethecomputationtime
+significantly,sochooseavaluethatbalancesqualityoftheimageandtimespent. (2Marks)
+• ModifythecodesotoshowaJuliasetratherthantheMandelbrotset. (1Mark)
+3 Part 3 (10 Marks)
+For this part, you will learn to use Git, choose a fractal of your choice and implement it using PyTorch
+orTF.Youwillbemakingyourownopen-sourceGitHubrepositoryforyourfractal!
+7
+3.1 Introduction to Git Course (4 Marks)
+For the first part of this section, please complete the Git Short Course: Introduction to Version Control
+withGit. Firstly,registerwithedXinordertoaccesstheshortcourse. IfyoudonotalreadyhaveanedX
+accountlinkedtoyourUQstudentaccount,youwillneedtocreateanaccount. Additionalinstructions
+onaccessingthisshortcourse(includingmostup-to-datelinks,asthesechangeeverysemester)willbe
+providedasaBlackboardorEdsDiscussionboardpost.
+3.2 Fractal Implementation (6 Marks)
+Setup a GitHub account using your UQ student email if you do not already have one. If you have a
+previous GitHub account, you may be asked to verify that this is your personal account during the
+demo.
+3.3 Tasks
+Create a new repository for your fractal implementation and use this repository for your fractal code.
+Once you have completed implementing your fractal, push your commits to this repository so that it
+shows up on the GitHub page for that repository. There are a number of potential fractals that you
+couldexplore,including
+• thoseinthetextbook-FractalsfortheClassroom. Seeforexamplechapters2.10,3.6,4.6,6.6.
+• thefractalthatShakesdiscovered!
+• seek approval from a member of the teaching staff of any fractal from this list on Wikipedia (ex-
+cludingthosealreadycoveredinthislabsheet).
+Ifyouhaveanideaforafractalalgorithmthatyouwouldliketoattemptthatisnotontheselists,please
+enquirewiththeteachingstaff.
+Important Notes
+• Note that fractals close to or similar to the Mandelbrot set are not acceptable. Fractals that are
+not substantially different from those in this document may also not be acceptable. Please
+checkwiththeteachingteamtobesure.
+• If you use AI models to generate Fractal code and plots etc. You must document all of your
+prompts and the outputs/reasoning of the model. You must also additionally demonstrate a
+substantialanalysisofthefractalinquestion. Forexample,generatecodetolookatthefractal
+dimension and show this as part of the output. Or incorporate different visualisations and
+coloursofthefractaloutputs.
+• The teaching team reserves the right to reduce marks significantly if you are not able to show
+thatareasonableefforthasbeenputintoyourfractalproject. Forexample,fractalprojectsthat
+onlyuseasingleprompttogeneratetheresultsmayresultinalossofsignificantmarks.
+8
+3.4 Demonstration
+Youwillneedtodemonstrateourfractalprojectby
+1. demonstrating the resulting fractal code, its output to the demonstrator, explaining how it is
+formed and justifying that it uses PyTorch/TF/JAX in a major component within the algorithm
+ofthefractalutilisingparallelismwithPyTorch/TF/JAXinareasonableway(4Marks)
+2. showing that the fractal code is available on a GitHub repository on your account. You may be
+askedtoverifythatitisyourGitHubaccount. (2Marks)
+4 Stretch Goal (No Marks)
+This section does not have any marks and contains content not yet covered in the course at this
+time, however it sets you up to transition to the next assessment. You can request hints from the
+teaching staff to help you. This task will help you understand the basics of pattern analysis through
+theclassificationofimagesintocategories.
+There is a simple dataset called MNIST digits dataset, see here for more info. Test your knowledge
+of PyTorch or whichever deep learning framework you’ve used so far to classify MNIST images into
+their respective digit classes (i.e. classify images of the digit 0 into the first category etc.). You may
+use AI models to help you here as we haven’t covered all the material yet, but simple models such as
+multi-layered perceptron (MLP) can do really well (with an accuracy of > 95%). As we’ll see that this
+dataset has its limitations, show that even linear regression can work well (> 90% accuracy) by using
+AItogenerateasimpleclassifierwithScikit-LearnPythonlibrary.
+9
