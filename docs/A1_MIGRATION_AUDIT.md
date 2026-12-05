@@ -47,3 +47,12 @@ training or independently validate inherited experimental results. The former
 standalone checkout at `E:/vscode/COMP3710-A1` was absent at audit time.
 
 No repository deletion was performed by this audit.
+
+## Archive branch cleanup
+
+On 5 December 2026 the redundant `archive/` branch references were removed
+after verifying that every branch tip was an ancestor of `main`, with zero
+unique commits outside it. The branch checks above describe the pre-cleanup
+state. All original commits remain reachable through `main`; former branch
+names and exact tips are recorded in [the branch history manifest](archived-branch-history.json).
+The original annotated historical tag remains available.

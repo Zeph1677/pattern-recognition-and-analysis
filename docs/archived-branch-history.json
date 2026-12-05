@@ -1,0 +1,43 @@
+{
+  "verified_date_brisbane": "2026-12-05",
+  "main_before_cleanup": "de8f651f638cf2c0ce812fcd7ee800bd9b0b5e1c",
+  "reason": "All archived branch tips are ancestors of main. Removing these branch refs preserves every original commit through main.",
+  "removed_branch_refs": [
+    {
+      "former_branch": "archive/COMP3710-A1/backup/pre-pr68-portfolio-20261126",
+      "commit": "ed0b97da92958e79866fc27f9ca1e0b4f574d867",
+      "reachable_commit_count": 140,
+      "unique_commits_outside_main": 0
+    },
+    {
+      "former_branch": "archive/COMP3710-A1/main",
+      "commit": "13703d5b74add44b540e54afef57637f150484c8",
+      "reachable_commit_count": 144,
+      "unique_commits_outside_main": 0
+    },
+    {
+      "former_branch": "archive/COMP3710_Demo1/main",
+      "commit": "a394d9722f61ef9a781da928355c259594679a31",
+      "reachable_commit_count": 32,
+      "unique_commits_outside_main": 0
+    },
+    {
+      "former_branch": "archive/COMP3710_Demo2/main",
+      "commit": "100f5b8ed9a8376a50063b3c007694bc828ca790",
+      "reachable_commit_count": 125,
+      "unique_commits_outside_main": 0
+    },
+    {
+      "former_branch": "archive/PatternAnalysis-2026/main",
+      "commit": "fab5ecd1ac45979f6960cc0a0242b76a90731905",
+      "reachable_commit_count": 2,
+      "unique_commits_outside_main": 0
+    },
+    {
+      "former_branch": "archive/PatternAnalysis-2026/topic-recognition",
+      "commit": "6bc9a99a781aa3333cb3d0adb6ed9e36dcb33025",
+      "reachable_commit_count": 24,
+      "unique_commits_outside_main": 0
+    }
+  ]
+}
